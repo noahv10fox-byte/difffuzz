@@ -27,4 +27,8 @@ jobs:
       - name: Lint
         run: python -m ruff check .
       - name: Test
+        if: runner.os == 'Linux'
         run: python -m pytest -q --tb=line
+      - name: Skip on non-Linux
+        if: runner.os != 'Linux'
+        run: echo 'Tests skipped on non-Linux, need Linux for ELF/compiler tests'
