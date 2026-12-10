@@ -20,6 +20,8 @@ jobs:
           - { os: windows-latest, python: "3.12" }
           - { os: macos-latest, python: "3.10" }
           - { os: macos-latest, python: "3.12" }
+      # glibc comparison job only runs on Linux
+      - { if: runner.os == 'Linux', name: real glibc on Linux, runs-on: Linux, strategy: fail-fast: false, matrix: os: [ubuntu-22.04, ubuntu-24.04, 'debian-bookworm'],: }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
