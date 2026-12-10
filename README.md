@@ -1,0 +1,173 @@
+# difffuzz
+
+[![CI](https://github.com/noahv10fox-byte/difffuzz/actions/workflows/ci.yml/badge.svg)](https://github.com/noahv10fox-byte/difffuzz/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
+
+> **Run the same input against two programs, keep the inputs where they disagree,
+> then triage and shrink them.**
+
+`difffuzz` is a small differential fuzzer. You give it two commands and a seed
+corpus. It mutates the seeds, runs both targets, and saves every input that makes
+the targets behave differently: a crash against a clean exit, two different exit
+codes, or different output if you ask for it.
+
+Real bug hunting needs both halves: **find** the divergence, then **explain** it.
+The second half is the triage: one signature per bug, and one small input per
+signature.
+
+```sh
+$ difffuzz run --left "./build-new @@ " --right "./build-old @@ " --seed corpus/start \
+               --iters 2000 --out findings
+finding-000  exit:0 vs crash:traceback (most recent call last)  6 bytes  findings/finding-000/input.bin
+difffuzz: 1 findings, 14 duplicates, 4102 executions in 61.3 s
+```
+
+---
+
+## ⚠️ Scope note: read this first
+
+This tool runs the commands **you name**, on inputs **it makes**, on your own
+machine.
+
+- 🧪 Every target runs as a normal child process, with a timeout and captured
+  output.
+- 📁 The only files it writes are `findings/` (the inputs and their reports).
+- 🌐 It opens **no sockets** and sends **no traffic**.
+- 🛡️ It contains **no exploit or payload code**. It finds differences and keeps
+  inputs that show them.
+
+**Allowed use:** your own builds, parsers, test programs, CTF challenges and
+targets inside a signed engagement scope.
+
+**Not allowed:** programs or systems you do not own or have no written
+permission to test. A fuzzer sends hostile input by design, so only point it at
+something you control or a target that is in scope.
+
+---
+
+## ✨ What it does
+
+| Part | Detail |
+| --- | --- |
+| 🔀 **Delta** | Two commands, the same input, compared outcomes |
+| 🧬 **Mutation** | Bit flips, bytes, interesting values, insert, delete, duplicate, splice, dictionary |
+| 🧪 **Science** | A fixed `--rng` seed gives the same corpus and the same order |
+| 🚨 **Crash detection** | Signals, Windows exception codes, sanitizers, Python tracebacks, `panic:` |
+| 🗂️ **Triage** | One signature per bug, so 14 hits count as one finding |
+| ✂️ **Minimise** | Delta debugging: shrink the input, keep the signature |
+| 🔁 **Feedback** | A new outcome adds the input to the corpus |
+
+### About coverage
+
+`difffuzz` has **no coverage instrumentation**. AFL, libFuzzer and honggfuzz read
+the program counter; this tool watches the *outputs*. It keeps an input when it
+sees a new outcome. That is weaker feedback, and it is why the docs do not claim
+coverage-guided fuzzing. The upside: it needs no compiler support and it works on
+any two commands, including scripts.
+
+---
+
+## 🚀 Quick start
+
+```sh
+python -m pip install .
+
+# a dictionary helps parsers: one token per line
+printf 'GET\nHTTP/1.1\n../\n%s\n' > tokens.dict
+
+difffuzz run --left "./parser-new @@" --right "./parser-old @@" \
+              --seed corpus/a --seed corpus/b --dict tokens.dict \
+              --iters 1000 --out findings --compare-stdout
+```
+
+Without `@@` the input goes to standard input:
+
+```sh
+difffuzz run --left "python3 new.py" --right "python3 old.py" --seed corpus/x
+```
+
+---
+
+## 🛠️ Options
+
+| Option | Meaning |
+| --- | --- |
+| `--left CMD` / `--right CMD` | The two commands. `@@` becomes the input file path |
+| `--seed PATH` | A seed input. Repeat it |
+| `--iters N` | How many mutated inputs to try (default 200) |
+| `--out DIR` | Where findings go (default `findings`) |
+| `--timeout S` | Seconds per run (default 5) |
+| `--rng N` | Random seed (default 0) |
+| `--dict PATH` | Dictionary of tokens, one per line |
+| `--compare-stdout` | Also report inputs whose stdout differs |
+| `--no-minimize` | Save the input that found the bug, not a smaller one |
+| `--cwd DIR` | Working directory for the targets |
+| `--json` | Print the summary as JSON |
+
+Exit codes: `0` no difference, `1` at least one finding, `2` bad input.
+
+### Triage an old run
+
+```sh
+difffuzz triage findings/
+```
+
+```
+1x exit:0 vs crash:traceback (most recent call last)|ValueError: the input asked  sizes: 6
+difffuzz: 1 findings in 1 groups, 4102 executions
+```
+
+---
+
+## 🧠 How it works
+
+1. **Seeds.** Each seed runs once against both targets. If they differ, it is a
+   finding, and it goes into the corpus.
+2. **Mutation.** Each iteration takes a corpus entry and mutates it. Sometimes it
+   splices two entries, sometimes it applies more mutations at once.
+3. **Comparison.** The judge turns each outcome into a name: `exit:N`, `timeout`
+   or `crash:...`, then compares the two.
+4. **Triage.** A crash is named by its marker and by the normalised line that
+   carries the error. Addresses, paths and line numbers are removed. Two inputs
+   that reach the same code give the same signature.
+5. **Minimisation.** Delta debugging removes chunks while the signature stays the
+   same. Byte by byte at the end.
+6. **Report.** `findings/finding-NNN/input.bin` and `report.json`, plus
+   `findings/summary.json`.
+
+---
+
+## 📏 Limits
+
+- **No coverage.** See above. Reachability depends on the seeds and the
+  mutations.
+- **Slow inputs are expensive.** Every candidate runs twice, and minimisation
+  runs more. Keep `--timeout` small.
+- **One bug, one signature.** Two different bugs that print the same line are
+  merged. `--json` keeps the full stderr for each finding.
+- **No parallel workers yet.** One input at a time.
+- **Windows crash codes** are detected by value (`0xC0000000` and above), so a
+  program that returns such a code on purpose looks like a crash.
+
+---
+
+## 🧑‍💻 Development
+
+```sh
+python -m pip install -e ".[dev]"
+python -m pytest -q
+```
+
+```
+src/difffuzz/mutate.py     the mutation engine
+src/difffuzz/runner.py     run one target, capture the outcome
+src/difffuzz/triage.py     crash names, signatures, minimisation
+src/difffuzz/campaign.py   the loop, findings and reports
+src/difffuzz/cli.py        command line
+tests/targets/             two small programs that disagree on purpose
+```
+
+## 📄 License
+
+MIT. See [LICENSE](LICENSE).

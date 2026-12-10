@@ -1,0 +1,167 @@
+"""Run a differential campaign: the same input against two targets.
+
+The loop keeps an input when the two targets behave differently. It also keeps
+an input when it produces a new outcome for either target, and uses that as a
+seed. That is not coverage: it is feedback from the outputs, and the README says
+so.
+"""
+
+from __future__ import annotations
+
+import json
+import random
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from .mutate import havoc, mutate
+from .runner import Outcome, Target, run
+from .triage import Judge, minimize
+
+MAX_CORPUS = 200
+
+
+@dataclass
+class Finding:
+    index: int
+    reason: str
+    signature: str
+    data: bytes
+    original_size: int
+    left: Outcome
+    right: Outcome
+    directory: Path
+    minimised: bool = False
+
+    def report(self) -> dict:
+        return {
+            "index": self.index,
+            "reason": self.reason,
+            "signature": self.signature,
+            "size": len(self.data),
+            "original_size": self.original_size,
+            "minimised": self.minimised,
+            "left": {"kind": self.left.kind(), "code": self.left.code,
+                     "timed_out": self.left.timed_out,
+                     "stderr": self.left.stderr.decode("utf-8", "replace")[-2000:]},
+            "right": {"kind": self.right.kind(), "code": self.right.code,
+                      "timed_out": self.right.timed_out,
+                      "stderr": self.right.stderr.decode("utf-8", "replace")[-2000:]},
+            "input_hex": self.data[:4096].hex(),
+        }
+
+
+@dataclass
+class Report:
+    findings: list[Finding] = field(default_factory=list)
+    duplicates: int = 0
+    executions: int = 0
+    iterations: int = 0
+    corpus_size: int = 0
+    elapsed_ms: int = 0
+    output: Path | None = None
+
+    def summary(self) -> dict:
+        return {
+            "findings": len(self.findings),
+            "duplicates": self.duplicates,
+            "executions": self.executions,
+            "iterations": self.iterations,
+            "corpus": self.corpus_size,
+            "elapsed_ms": self.elapsed_ms,
+            "signatures": [finding.signature for finding in self.findings],
+        }
+
+
+def _write_finding(out_dir: Path, finding: Finding) -> None:
+    finding.directory.mkdir(parents=True, exist_ok=True)
+    (finding.directory / "input.bin").write_bytes(finding.data)
+    (finding.directory / "report.json").write_text(
+        json.dumps(finding.report(), indent=2), encoding="utf-8")
+
+
+def campaign(left: Target, right: Target, seeds: list[bytes], out_dir: Path, *,
+             iterations: int = 500, timeout: float = 5.0, judge: Judge | None = None,
+             rng_seed: int = 0, tokens: tuple[bytes, ...] = (),
+             shrink: bool = True, cwd: str | None = None) -> Report:
+    """Run seeds, then mutations, and save every distinct difference."""
+    judge = judge or Judge()
+    rng = random.Random(rng_seed)
+    started = time.perf_counter()
+    report = Report()
+    seen: set[str] = set()
+    outcomes: set[str] = set()
+    corpus: list[bytes] = []
+
+    def record(left_out: Outcome, right_out: Outcome, data: bytes) -> Finding | None:
+        reason = judge.compare(left_out, right_out)
+        for outcome in (left_out, right_out):
+            outcomes.add(judge.why(outcome))
+        if reason is None:
+            return None
+        signature = judge.combined(left_out, right_out)
+        if signature in seen:
+            report.duplicates += 1
+            return None
+        seen.add(signature)
+        final = data
+        minimised = False
+        if shrink and len(data) > 1:
+            def keeps(candidate: bytes) -> bool:
+                report.executions += 2
+                again_left = run(left, candidate, timeout, cwd)
+                again_right = run(right, candidate, timeout, cwd)
+                return judge.combined(again_left, again_right) == signature
+
+            final = minimize(data, keeps)
+            minimised = len(final) < len(data)
+        directory = out_dir / f"finding-{len(report.findings):03d}"
+        finding = Finding(len(report.findings), reason, signature, final, len(data),
+                          left_out, right_out, directory)
+        finding.minimised = minimised
+        _write_finding(out_dir, finding)
+        report.findings.append(finding)
+        return finding
+
+    def execute(data: bytes) -> Outcome:
+        report.executions += 1
+        return run(left, data, timeout, cwd)
+
+    def execute_right(data: bytes) -> Outcome:
+        report.executions += 1
+        return run(right, data, timeout, cwd)
+
+    for seed in seeds:
+        if not seed:
+            continue
+        left_out, right_out = execute(seed), execute_right(seed)
+        record(left_out, right_out, seed)
+        if len(corpus) < MAX_CORPUS:
+            corpus.append(seed)
+
+    for _ in range(iterations):
+        if not corpus:
+            break
+        base = rng.choice(corpus)
+        other = rng.choice(corpus) if len(corpus) > 1 else b""
+        if rng.random() < 0.2:
+            data = havoc(base, rng, other, tokens)
+        else:
+            data = mutate(base, rng, other, tokens)
+        report.iterations += 1
+        left_out, right_out = execute(data), execute_right(data)
+        before = len(outcomes)
+        record(left_out, right_out, data)
+        for outcome in (left_out, right_out):
+            outcomes.add(judge.why(outcome))
+        if len(outcomes) > before and len(corpus) < MAX_CORPUS:
+            corpus.append(data)
+
+    report.corpus_size = len(corpus)
+    report.elapsed_ms = int((time.perf_counter() - started) * 1000)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "summary.json").write_text(
+        json.dumps({"left": list(left.argv), "right": list(right.argv),
+                    **report.summary()}, indent=2), encoding="utf-8")
+    report.output = out_dir
+    return report
