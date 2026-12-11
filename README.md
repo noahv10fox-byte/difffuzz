@@ -1,7 +1,7 @@
 # difffuzz
 
 [![CI](https://github.com/noahv10fox-byte/difffuzz/actions/workflows/ci.yml/badge.svg)](https://github.com/noahv10fox-byte/difffuzz/actions/workflows/ci.yml)
-[![Coverage: 9%](https://img.shields.io/badge/coverage-9%25-orange.svg?style=flat-square)](https://github.com/noahv10fox-byte/difffuzz/actions/workflows/ci.yml?query=Test)
+[![Coverage: 11%](https://img.shields.io/badge/coverage-11%25-brightgreen.svg?style=flat-square)](https://github.com/noahv10fox-byte/difffuzz/actions/workflows/ci.yml?query=Test)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
 
@@ -85,32 +85,6 @@ difffuzz: 1 findings in 1 groups, 4102 executions
 ---
 
 
-## ✨ What it does
-
-| Part | Detail |
-| --- | --- |
-| 🔀 **Delta** | Two commands, the same input, compared outcomes |
-| 🧬 **Mutation** | Bit flips, bytes, interesting values, insert, delete, duplicate, splice, dictionary |
-| 🧪 **Science** | A fixed `--rng` seed gives the same corpus and the same order |
-| 🚨 **Crash detection** | Signals, Windows exception codes, sanitizers, Python tracebacks, `panic:` |
-| 🗂️ **Triage** | One signature per bug, so 14 hits count as one finding |
-| ✂️ **Minimise** | Delta debugging: shrink the input, keep the signature |
-| 🔁 **Feedback** | A new outcome adds the input to the corpus |
-
-### Triage an old run
-
-```sh
-difffuzz triage findings/
-```
-
-```
-1x exit:0 vs crash:traceback (most recent call last)|ValueError: the input asked sizes: 6
-difffuzz: 1 findings in 1 groups, 4102 executions
-```
-
----
-
-
 ## 🚀 Quick start
 
 ```sh
@@ -162,7 +136,8 @@ Exit codes: `0` no difference, `1` at least one finding, `2` bad input.
 3. **Comparison.** The judge turns each outcome into a name: `exit:N`, `timeout` or `crash:...`, then compares the two.
 4. **Triage.** A crash is named by its marker and by the normalised line that carries the error. Addresses, paths and line numbers are removed. Two inputs that reach the same code give the same signature.
 5. **Minimisation.** Delta debugging removes chunks while the signature stays the same. Byte by byte at the end.
-6. **Report.** `findings/finding-NNN/input.bin` and `report.json`, plus `findings/summary.json`.
+6. **Report.** `findings/finding-NNN/input.bin` and `report.json`, plus
+   `findings/summary.json`.
 
 ---
 
