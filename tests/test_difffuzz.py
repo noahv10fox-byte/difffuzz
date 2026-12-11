@@ -219,3 +219,28 @@ def test_campaign_groups_three_identical_and_one_different(tmp_path):
     assert summary["findings"] == 2
     assert summary["duplicates"] == 2
     assert summary["unique_inputs_per_group"] == [3, 1]
+
+def test_campaign_mutation_loop_counts_duplicates(tmp_path):
+    """Mutation loop with fixed seed: duplicate signatures are counted per-group.
+
+    Uses 4 seeds that all crash target_b (same signature) plus one that
+    makes target_b exit 2 (different signature). With iterations=5 and a
+    fixed rng_seed, the mutation loop produces additional inputs that may
+    also hit these signatures, and the per-finding duplicate counts should
+    reflect the total.
+    """
+    from difffuzz.campaign import campaign
+    seeds = [b"FZcrash", b"FZcrash one", b"FZcrash two!", b"FZdiff"]
+    report = campaign(TARGET_A, TARGET_B, seeds, tmp_path,
+                      iterations=5, timeout=10.0, rng_seed=1234, shrink=False)
+    assert len(report.findings) == 2
+    # Every finding should have unique_count >= 1
+    for f in report.findings:
+        assert f.unique_count >= 1
+        assert f.duplicates >= 0
+    # Total duplicates should equal sum of per-finding duplicates
+    total_per_group = sum(f.duplicates for f in report.findings)
+    assert report.duplicates == total_per_group
+    # unique_inputs_per_group in summary should match findings
+    summary = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
+    assert summary["unique_inputs_per_group"] == [f.unique_count for f in report.findings]
