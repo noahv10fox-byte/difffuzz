@@ -1,11 +1,11 @@
 # difffuzz
 
 [![CI](https://github.com/noahv10fox-byte/difffuzz/actions/workflows/ci.yml/badge.svg)](https://github.com/noahv10fox-byte/difffuzz/actions/workflows/ci.yml)
-[![Coverage: 11%](https://img.shields.io/badge/coverage-11%25-brightgreen.svg?style=flat-square)](https://github.com/noahv10fox-byte/difffuzz/actions/workflows/ci.yml?query=Test)
+[![Coverage: 85%](https://img.shields.io/badge/coverage-85%25-brightgreen.svg?style=flat-square)](https://github.com/noahv10fox-byte/difffuzz/actions/workflows/ci.yml?query=Test)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
 
-_Threshold: `--cov-fail-under=9` (coverage minus 2)_
+_Threshold: `--cov-fail-under=83` (coverage minus 2)_
 
 > **Run the same input against two programs, keep the inputs where they disagree,**
 > **then triage and shrink them.**
