@@ -194,3 +194,28 @@ def test_help():
     with pytest.raises(SystemExit) as exc:
         main(["--help"])
     assert exc.value.code == 0
+
+
+def test_campaign_groups_three_identical_and_one_different(tmp_path):
+    """Three inputs that crash target_b the same way form one group (duplicates=2,
+    unique_count=3). One input that makes target_b exit 2 forms a second group
+    (duplicates=0, unique_count=1)."""
+    report = campaign(TARGET_A, TARGET_B,
+                      [b"FZcrash", b"FZcrash one", b"FZcrash two!", b"FZdiff"],
+                      tmp_path, iterations=0, timeout=10.0, shrink=False)
+    assert len(report.findings) == 2
+    # The crash group: 3 inputs, 2 duplicates
+    crash_finding = next(f for f in report.findings
+                     if "crash" in f.signature)
+    assert crash_finding.duplicates == 2
+    assert crash_finding.unique_count == 3
+    # The exit:2 group: 1 input, 0 duplicates
+    exit_finding = next(f for f in report.findings
+                    if "exit:2" in f.signature)
+    assert exit_finding.duplicates == 0
+    assert exit_finding.unique_count == 1
+    # Summary reflects the groups
+    summary = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
+    assert summary["findings"] == 2
+    assert summary["duplicates"] == 2
+    assert summary["unique_inputs_per_group"] == [3, 1]

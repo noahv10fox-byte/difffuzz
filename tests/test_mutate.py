@@ -3,9 +3,8 @@
 Tests the mutation engine functions without needing a real target.
 """
 import random
-import pytest
 
-from difffuzz.mutate import mutate, havoc, load_tokens, INTERESTING, OPS
+from difffuzz.mutate import INTERESTING, OPS, havoc, load_tokens, mutate
 
 
 def test_mutate_returns_bytes():
@@ -29,8 +28,8 @@ def test_havoc_returns_bytes():
 def test_load_tokens_returns_tuple():
     """load_tokens returns a tuple of token bytes."""
     # Create a temp dictionary file
-    import tempfile
     import os
+    import tempfile
     with tempfile.NamedTemporaryFile(mode='w', suffix='.dict', delete=False) as f:
         f.write("GET\nPOST\nPUT\n")
         dict_path = f.name

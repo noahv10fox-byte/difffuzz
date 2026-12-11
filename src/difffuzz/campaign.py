@@ -32,6 +32,8 @@ class Finding:
     right: Outcome
     directory: Path
     minimised: bool = False
+    duplicates: int = 0
+    unique_count: int = 1
 
     def report(self) -> dict:
         return {
@@ -70,6 +72,7 @@ class Report:
             "corpus": self.corpus_size,
             "elapsed_ms": self.elapsed_ms,
             "signatures": [finding.signature for finding in self.findings],
+            "unique_inputs_per_group": [finding.unique_count for finding in self.findings],
         }
 
 
@@ -102,6 +105,11 @@ def campaign(left: Target, right: Target, seeds: list[bytes], out_dir: Path, *,
         signature = judge.combined(left_out, right_out)
         if signature in seen:
             report.duplicates += 1
+            for existing in report.findings:
+                if existing.signature == signature:
+                    existing.duplicates += 1
+                    existing.unique_count += 1
+                    break
             return None
         seen.add(signature)
         final = data
