@@ -244,3 +244,32 @@ def test_campaign_mutation_loop_counts_duplicates(tmp_path):
     # unique_inputs_per_group in summary should match findings
     summary = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
     assert summary["unique_inputs_per_group"] == [f.unique_count for f in report.findings]
+
+def test_minimize_deterministic_with_attempt_limit():
+    """minimize is deterministic for a fixed keeps function and max_steps.
+
+    With a fixed max_steps, two calls with the same data and keeps return
+    the same result. The attempt limit stops the search early when the
+    budget is exhausted, and the result is still valid (keeps stays true).
+    """
+    data = b"AAAA" + b"FZcrash" + b"BBBBBBBB" + b"FZcrash" + b"CCCC"
+
+    def keeps(candidate):
+        return b"FZcrash" in candidate
+
+    # Run minimize twice with the same max_steps; results must match
+    short_a = minimize(data, keeps, max_steps=50)
+    short_b = minimize(data, keeps, max_steps=50)
+    assert short_a == short_b, "minimize must be deterministic for fixed max_steps"
+    assert b"FZcrash" in short_a, "keeps must stay true"
+    assert len(short_a) < len(data), "must shrink"
+
+    # With a very low max_steps, the result is still valid but may be larger
+    short_c = minimize(data, keeps, max_steps=3)
+    assert b"FZcrash" in short_c, "keeps must stay true even with low max_steps"
+    assert len(short_c) <= len(data)
+
+    # Increasing max_steps never makes the result larger (monotonic shrinkage)
+    short_d = minimize(data, keeps, max_steps=2000)
+    assert len(short_d) <= len(short_a)
+    assert b"FZcrash" in short_d

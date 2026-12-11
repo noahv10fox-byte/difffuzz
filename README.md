@@ -106,6 +106,38 @@ difffuzz run --left "python3 new.py" --right "python3 old.py" --seed corpus/x
 
 ---
 
+## Ejemplo real
+
+Salida real de `difffuzz run` contra los targets de prueba (exit:0 vs exit:2) con `--iters 0` (salida de la terminal, no inventada):
+
+```sh
+$ difffuzz run --left "python3 tests/targets/target_a.py" --right "python3 tests/targets/target_b.py"               --seed seed.bin --iters 0 --out findings
+finding-000  exit:0 vs exit:2  6 bytes  findings/finding-000/input.bin
+difffuzz: 1 findings, 0 duplicates, 18 executions in 1.5 s
+```
+
+```sh
+$ difffuzz run --left "python3 tests/targets/target_a.py" --right "python3 tests/targets/target_b.py"               --seed seed.bin --iters 0 --out findings --json
+{
+  "findings": 1,
+  "duplicates": 0,
+  "executions": 18,
+  "iterations": 0,
+  "corpus": 1,
+  "elapsed_ms": 1448,
+  "signatures": [
+    "exit:0 || exit:2"
+  ],
+  "unique_inputs_per_group": [
+    1
+  ]
+}
+```
+
+La sección `signatures` agrupa las diferencias por motivo (una firma por bug). `unique_inputs_per_group` cuenta cuántas entradas distintas producen cada firma. Con `--no-minimize` se guarda la entrada que encontró la diferencia; sin ese flag, el input se reduce con delta debugging mientras la firma se mantiene.
+
+---
+
 
 ## 🛠️ Options
 
