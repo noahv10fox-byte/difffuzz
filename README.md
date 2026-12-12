@@ -1,11 +1,11 @@
 # difffuzz
 
 [![CI](https://github.com/noahv10fox-byte/difffuzz/actions/workflows/ci.yml/badge.svg)](https://github.com/noahv10fox-byte/difffuzz/actions/workflows/ci.yml)
-[![Coverage: 85%](https://img.shields.io/badge/coverage-85%25-brightgreen.svg?style=flat-square)](https://github.com/noahv10fox-byte/difffuzz/actions/workflows/ci.yml?query=Test)
+[![Coverage: 85%](https://img.shields.io/badge/coverage-93%25-brightgreen.svg?style=flat-square)](https://github.com/noahv10fox-byte/difffuzz/actions/workflows/ci.yml?query=Test)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
 
-_Threshold: `--cov-fail-under=83` (coverage minus 2)_
+_Threshold: `--cov-fail-under=85` (coverage minus 2)_
 
 > **Run the same input against two programs, keep the inputs where they disagree,**
 > **then triage and shrink them.**
@@ -139,6 +139,52 @@ La sección `signatures` agrupa las diferencias por motivo (una firma por bug). 
 ---
 
 
+## 🔁 Replay and shrink one finding
+
+Every finding carries a `seed.json` next to its `input.bin`:
+
+```json
+{
+  "left": ["python", "tests/targets/target_a.py"],
+  "right": ["python", "tests/targets/target_b.py"],
+  "input_hex": "465a64696666",
+  "signature": "exit:0 || exit:2",
+  "timeout": 5.0,
+  "cwd": null
+}
+```
+
+It holds the two commands, the input bytes and the signature the campaign saw.
+`reproduce` runs that input again on both targets:
+
+```sh
+$ difffuzz reproduce findings/finding-000/seed.json
+difffuzz: reproduced: exit:0 vs exit:2  6 bytes  signature: exit:0 || exit:2
+```
+
+`minimise` shrinks the input and keeps the same signature:
+
+```sh
+$ difffuzz minimise findings/finding-000/seed.json
+difffuzz: 6 bytes -> 6 bytes, still failing: exit:0 || exit:2
+difffuzz: wrote findings/finding-000/minimised.bin
+```
+
+`minimize` is an alias. `--out PATH` writes the smaller input to another file.
+`--json` prints the report: `original_size`, `minimised_size`, `attempts`,
+`input_hex` and `signature`.
+
+A seed may give `"input"` (UTF-8 text) or `"input_file"` (a path relative to the
+seed) instead of `"input_hex"`. A command may be one string, not only a list of
+words.
+
+`reproduce` and `minimise` exit codes: `0` the two targets still disagree, `1`
+they agree now or the difference changed, `2` the seed file cannot be read or is
+not a seed.
+
+---
+
+
 ## 🛠️ Options
 
 | Option | Meaning |
@@ -155,7 +201,9 @@ La sección `signatures` agrupa las diferencias por motivo (una firma por bug). 
 | `--cwd DIR` | Working directory for the targets |
 | `--json` | Print the summary as JSON |
 
-Exit codes: `0` no difference, `1` at least one finding, `2` bad input.
+Exit codes: `0` no difference, `1` at least one finding, `2` bad input. For
+`reproduce` and `minimise`: `0` the difference is still there, `1` it is not,
+`2` bad seed file.
 
 ---
 
@@ -168,7 +216,7 @@ Exit codes: `0` no difference, `1` at least one finding, `2` bad input.
 3. **Comparison.** The judge turns each outcome into a name: `exit:N`, `timeout` or `crash:...`, then compares the two.
 4. **Triage.** A crash is named by its marker and by the normalised line that carries the error. Addresses, paths and line numbers are removed. Two inputs that reach the same code give the same signature.
 5. **Minimisation.** Delta debugging removes chunks while the signature stays the same. Byte by byte at the end.
-6. **Report.** `findings/finding-NNN/input.bin` and `report.json`, plus
+6. **Report.** `findings/finding-NNN/input.bin`, `report.json` and `seed.json`, plus
    `findings/summary.json`.
 
 ---
@@ -197,6 +245,7 @@ src/difffuzz/runner.py     run one target, capture the outcome
 src/difffuzz/triage.py     crash names, signatures, minimisation
 src/difffuzz/campaign.py   the loop, findings and reports
 src/difffuzz/cli.py        command line
+src/difffuzz/reproduce.py  replay and shrink one saved input
 tests/targets/             two small programs that disagree on purpose
 ```
 
