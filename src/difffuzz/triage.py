@@ -51,7 +51,7 @@ class Judge:
     def crashed(self, outcome: Outcome) -> bool:
         if outcome.timed_out:
             return False
-        if outcome.code < 0:                      # killed by a signal
+        if outcome.code < 0:  # killed by a signal
             return True
         if (outcome.code & 0xFFFFFFFF) >= WINDOWS_CRASH_BASE:
             return True
@@ -77,8 +77,9 @@ class Judge:
         """A short, stable name for the failure."""
         if not self.crashed(outcome):
             return self.why(outcome)
-        lines = [line for line in outcome.stderr.decode("utf-8", "replace").splitlines()
-                 if line.strip()]
+        lines = [
+            line for line in outcome.stderr.decode("utf-8", "replace").splitlines() if line.strip()
+        ]
         site = ""
         for line in reversed(lines):
             if "error" in line.lower() or "exception" in line.lower() or ":" in line:
@@ -115,7 +116,7 @@ def minimize(data: bytes, keeps, max_steps: int = 2000) -> bytes:
         removed = False
         index = 0
         while index < len(best) and steps < max_steps:
-            candidate = best[:index] + best[index + chunk:]
+            candidate = best[:index] + best[index + chunk :]
             steps += 1
             if candidate and keeps(candidate):
                 best = candidate

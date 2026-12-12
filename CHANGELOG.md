@@ -18,6 +18,21 @@ All notable changes to this project will be documented in this file.
 - CI stability improvements
 - `run()` refactored with `_execute` and `NamedTemporaryFile` context manager
 
+## [v0.4.0] - 2026-12-12
+
+### Added
+- `reproduce <seed.json>`: runs the exact input of a saved finding against both
+  targets again and says whether it still fails, and whether the difference is the
+  one the seed recorded. `--json` prints the same content. Exit 0 when the failure
+  is still there, 1 when it is gone, 2 when the seed cannot be read.
+- `minimise <seed.json>` (also `minimize`): shrinks the failing input with delta
+  debugging while the same signature stays, and writes the smaller input
+  (`--out`, default `minimised.bin` next to the seed). `--json` for tools.
+- New module `reproduce.py`: seed file format (`left`, `right`, `input_hex` or
+  `input`/`input_file`, `signature`, `timeout`, `cwd`), replay and minimisation.
+- A campaign now writes `seed.json` next to every finding, so a finding can be
+  replayed and minimised later without the campaign.
+
 ## [v0.3.0] - 2026-12-11
 
 ### Added

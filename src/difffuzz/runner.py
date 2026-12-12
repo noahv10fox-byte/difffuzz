@@ -43,8 +43,9 @@ class Target:
     @classmethod
     def parse(cls, text: str) -> Target:
         words = shlex.split(text, posix=os.name != "nt")
-        argv = tuple(word[1:-1] if len(word) > 1 and word[0] == word[-1] == '"' else word
-                     for word in words)
+        argv = tuple(
+            word[1:-1] if len(word) > 1 and word[0] == word[-1] == '"' else word for word in words
+        )
         if not argv:
             raise ValueError("an empty command is not a target")
         return cls(argv, argv[0])
@@ -59,19 +60,20 @@ class Target:
         return [word.replace("@@", path) for word in self.argv]
 
 
-def _execute(command: list[str], data: bytes | None, timeout: float,
-             cwd: str | None) -> tuple[int, bytes, bytes, bool]:
+def _execute(
+    command: list[str], data: bytes | None, timeout: float, cwd: str | None
+) -> tuple[int, bytes, bytes, bool]:
     """Run one process. A timeout is a result, not an exception."""
     try:
-        result = subprocess.run(command, input=data, capture_output=True,
-                                timeout=timeout, cwd=cwd, check=False)
+        result = subprocess.run(
+            command, input=data, capture_output=True, timeout=timeout, cwd=cwd, check=False
+        )
         return result.returncode, result.stdout, result.stderr, False
     except subprocess.TimeoutExpired as exc:
         return -1, exc.stdout or b"", exc.stderr or b"", True
 
 
-def run(target: Target, data: bytes, timeout: float = 5.0,
-        cwd: str | None = None) -> Outcome:
+def run(target: Target, data: bytes, timeout: float = 5.0, cwd: str | None = None) -> Outcome:
     """Run the target once. A timeout is a result, not an exception."""
     started = time.perf_counter()
     if target.uses_file:

@@ -104,8 +104,9 @@ def test_normalise_removes_addresses():
 
 
 def test_campaign_finds_both_differences(tmp_path):
-    report = campaign(TARGET_A, TARGET_B, [b"FZdiff", b"FZcrash"], tmp_path,
-                      iterations=0, timeout=10.0)
+    report = campaign(
+        TARGET_A, TARGET_B, [b"FZdiff", b"FZcrash"], tmp_path, iterations=0, timeout=10.0
+    )
     assert len(report.findings) == 2
     signatures = " ".join(finding.signature for finding in report.findings)
     assert "exit:2" in signatures
@@ -132,8 +133,15 @@ def test_campaign_ignores_identical_targets(tmp_path):
 
 
 def test_campaign_counts_duplicates(tmp_path):
-    report = campaign(TARGET_A, TARGET_B, [b"FZdiff", b"FZdiff!!"], tmp_path,
-                      iterations=0, timeout=10.0, shrink=False)
+    report = campaign(
+        TARGET_A,
+        TARGET_B,
+        [b"FZdiff", b"FZdiff!!"],
+        tmp_path,
+        iterations=0,
+        timeout=10.0,
+        shrink=False,
+    )
     assert len(report.findings) == 1
     assert report.duplicates == 1
 
@@ -144,8 +152,24 @@ def test_cli_run_and_triage(tmp_path, capsys):
     out = tmp_path / "out"
     left = f'"{sys.executable}" "{HERE / "targets" / "target_a.py"}"'
     right = f'"{sys.executable}" "{HERE / "targets" / "target_b.py"}"'
-    assert main(["run", "--left", left, "--right", right, "--seed", str(seed),
-                 "--iters", "0", "--out", str(out)]) == 1
+    assert (
+        main(
+            [
+                "run",
+                "--left",
+                left,
+                "--right",
+                right,
+                "--seed",
+                str(seed),
+                "--iters",
+                "0",
+                "--out",
+                str(out),
+            ]
+        )
+        == 1
+    )
     assert (out / "summary.json").exists()
     assert (out / "finding-000" / "input.bin").exists()
     capsys.readouterr()
@@ -160,23 +184,38 @@ def test_cli_json_summary(tmp_path, capsys):
     seed.write_bytes(b"FZdiff")
     left = f'"{sys.executable}" "{HERE / "targets" / "target_a.py"}"'
     right = f'"{sys.executable}" "{HERE / "targets" / "target_b.py"}"'
-    assert main(["run", "--left", left, "--right", right, "--seed", str(seed),
-                 "--iters", "0", "--out", str(tmp_path / "out"), "--json"]) == 1
+    assert (
+        main(
+            [
+                "run",
+                "--left",
+                left,
+                "--right",
+                right,
+                "--seed",
+                str(seed),
+                "--iters",
+                "0",
+                "--out",
+                str(tmp_path / "out"),
+                "--json",
+            ]
+        )
+        == 1
+    )
     payload = json.loads(capsys.readouterr().out)
     assert payload["findings"] == 1
 
 
 def test_cli_needs_a_seed(tmp_path, capsys):
-    assert main(["run", "--left", "x", "--right", "y",
-                 "--out", str(tmp_path / "out")]) == 2
+    assert main(["run", "--left", "x", "--right", "y", "--out", str(tmp_path / "out")]) == 2
     assert "seed" in capsys.readouterr().err
 
 
 def test_cli_rejects_a_bad_timeout(tmp_path, capsys):
     seed = tmp_path / "seed.bin"
     seed.write_bytes(b"x")
-    assert main(["run", "--left", "a", "--right", "b", "--seed", str(seed),
-                 "--timeout", "0"]) == 2
+    assert main(["run", "--left", "a", "--right", "b", "--seed", str(seed), "--timeout", "0"]) == 2
 
 
 def test_target_parse_keeps_quoted_paths():
@@ -200,18 +239,22 @@ def test_campaign_groups_three_identical_and_one_different(tmp_path):
     """Three inputs that crash target_b the same way form one group (duplicates=2,
     unique_count=3). One input that makes target_b exit 2 forms a second group
     (duplicates=0, unique_count=1)."""
-    report = campaign(TARGET_A, TARGET_B,
-                      [b"FZcrash", b"FZcrash one", b"FZcrash two!", b"FZdiff"],
-                      tmp_path, iterations=0, timeout=10.0, shrink=False)
+    report = campaign(
+        TARGET_A,
+        TARGET_B,
+        [b"FZcrash", b"FZcrash one", b"FZcrash two!", b"FZdiff"],
+        tmp_path,
+        iterations=0,
+        timeout=10.0,
+        shrink=False,
+    )
     assert len(report.findings) == 2
     # The crash group: 3 inputs, 2 duplicates
-    crash_finding = next(f for f in report.findings
-                     if "crash" in f.signature)
+    crash_finding = next(f for f in report.findings if "crash" in f.signature)
     assert crash_finding.duplicates == 2
     assert crash_finding.unique_count == 3
     # The exit:2 group: 1 input, 0 duplicates
-    exit_finding = next(f for f in report.findings
-                    if "exit:2" in f.signature)
+    exit_finding = next(f for f in report.findings if "exit:2" in f.signature)
     assert exit_finding.duplicates == 0
     assert exit_finding.unique_count == 1
     # Summary reflects the groups
@@ -219,6 +262,7 @@ def test_campaign_groups_three_identical_and_one_different(tmp_path):
     assert summary["findings"] == 2
     assert summary["duplicates"] == 2
     assert summary["unique_inputs_per_group"] == [3, 1]
+
 
 def test_campaign_mutation_loop_counts_duplicates(tmp_path):
     """Mutation loop with fixed seed: duplicate signatures are counted per-group.
@@ -230,9 +274,11 @@ def test_campaign_mutation_loop_counts_duplicates(tmp_path):
     reflect the total.
     """
     from difffuzz.campaign import campaign
+
     seeds = [b"FZcrash", b"FZcrash one", b"FZcrash two!", b"FZdiff"]
-    report = campaign(TARGET_A, TARGET_B, seeds, tmp_path,
-                      iterations=5, timeout=10.0, rng_seed=1234, shrink=False)
+    report = campaign(
+        TARGET_A, TARGET_B, seeds, tmp_path, iterations=5, timeout=10.0, rng_seed=1234, shrink=False
+    )
     assert len(report.findings) == 2
     # Every finding should have unique_count >= 1
     for f in report.findings:
@@ -244,6 +290,7 @@ def test_campaign_mutation_loop_counts_duplicates(tmp_path):
     # unique_inputs_per_group in summary should match findings
     summary = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
     assert summary["unique_inputs_per_group"] == [f.unique_count for f in report.findings]
+
 
 def test_minimize_deterministic_with_attempt_limit():
     """minimize is deterministic for a fixed keeps function and max_steps.

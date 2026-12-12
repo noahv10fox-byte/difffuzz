@@ -43,12 +43,18 @@ class Finding:
             "size": len(self.data),
             "original_size": self.original_size,
             "minimised": self.minimised,
-            "left": {"kind": self.left.kind(), "code": self.left.code,
-                     "timed_out": self.left.timed_out,
-                     "stderr": self.left.stderr.decode("utf-8", "replace")[-2000:]},
-            "right": {"kind": self.right.kind(), "code": self.right.code,
-                      "timed_out": self.right.timed_out,
-                      "stderr": self.right.stderr.decode("utf-8", "replace")[-2000:]},
+            "left": {
+                "kind": self.left.kind(),
+                "code": self.left.code,
+                "timed_out": self.left.timed_out,
+                "stderr": self.left.stderr.decode("utf-8", "replace")[-2000:],
+            },
+            "right": {
+                "kind": self.right.kind(),
+                "code": self.right.code,
+                "timed_out": self.right.timed_out,
+                "stderr": self.right.stderr.decode("utf-8", "replace")[-2000:],
+            },
             "input_hex": self.data[:4096].hex(),
         }
 
@@ -76,17 +82,30 @@ class Report:
         }
 
 
-def _write_finding(out_dir: Path, finding: Finding) -> None:
+def _write_finding(out_dir: Path, finding: Finding, seed: dict) -> None:
     finding.directory.mkdir(parents=True, exist_ok=True)
     (finding.directory / "input.bin").write_bytes(finding.data)
     (finding.directory / "report.json").write_text(
-        json.dumps(finding.report(), indent=2), encoding="utf-8")
+        json.dumps(finding.report(), indent=2), encoding="utf-8"
+    )
+    # The seed is what `difffuzz reproduce` and `difffuzz minimise` read later.
+    (finding.directory / "seed.json").write_text(json.dumps(seed, indent=2), encoding="utf-8")
 
 
-def campaign(left: Target, right: Target, seeds: list[bytes], out_dir: Path, *,
-             iterations: int = 500, timeout: float = 5.0, judge: Judge | None = None,
-             rng_seed: int = 0, tokens: tuple[bytes, ...] = (),
-             shrink: bool = True, cwd: str | None = None) -> Report:
+def campaign(
+    left: Target,
+    right: Target,
+    seeds: list[bytes],
+    out_dir: Path,
+    *,
+    iterations: int = 500,
+    timeout: float = 5.0,
+    judge: Judge | None = None,
+    rng_seed: int = 0,
+    tokens: tuple[bytes, ...] = (),
+    shrink: bool = True,
+    cwd: str | None = None,
+) -> Report:
     """Run seeds, then mutations, and save every distinct difference."""
     judge = judge or Judge()
     rng = random.Random(rng_seed)
@@ -115,6 +134,7 @@ def campaign(left: Target, right: Target, seeds: list[bytes], out_dir: Path, *,
         final = data
         minimised = False
         if shrink and len(data) > 1:
+
             def keeps(candidate: bytes) -> bool:
                 report.executions += 2
                 again_left = run(left, candidate, timeout, cwd)
@@ -124,10 +144,26 @@ def campaign(left: Target, right: Target, seeds: list[bytes], out_dir: Path, *,
             final = minimize(data, keeps)
             minimised = len(final) < len(data)
         directory = out_dir / f"finding-{len(report.findings):03d}"
-        finding = Finding(len(report.findings), reason, signature, final, len(data),
-                          left_out, right_out, directory)
+        finding = Finding(
+            len(report.findings),
+            reason,
+            signature,
+            final,
+            len(data),
+            left_out,
+            right_out,
+            directory,
+        )
         finding.minimised = minimised
-        _write_finding(out_dir, finding)
+        seed = {
+            "left": list(left.argv),
+            "right": list(right.argv),
+            "input_hex": final.hex(),
+            "signature": signature,
+            "timeout": timeout,
+            "cwd": cwd,
+        }
+        _write_finding(out_dir, finding, seed)
         report.findings.append(finding)
         return finding
 
@@ -169,7 +205,10 @@ def campaign(left: Target, right: Target, seeds: list[bytes], out_dir: Path, *,
     report.elapsed_ms = int((time.perf_counter() - started) * 1000)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "summary.json").write_text(
-        json.dumps({"left": list(left.argv), "right": list(right.argv),
-                    **report.summary()}, indent=2), encoding="utf-8")
+        json.dumps(
+            {"left": list(left.argv), "right": list(right.argv), **report.summary()}, indent=2
+        ),
+        encoding="utf-8",
+    )
     report.output = out_dir
     return report

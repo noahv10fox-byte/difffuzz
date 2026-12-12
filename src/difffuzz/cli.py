@@ -10,6 +10,7 @@ from pathlib import Path
 from . import __version__
 from .campaign import campaign
 from .mutate import load_tokens
+from .reproduce import SeedError, load_seed, minimise, replay
 from .runner import Target
 from .triage import CRASH_MARKERS, Judge
 
@@ -34,30 +35,64 @@ def _build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     runner = sub.add_parser("run", help="compare two targets")
-    runner.add_argument("--left", required=True, metavar="CMD",
-                        help="first command; @@ is replaced by the input file")
+    runner.add_argument(
+        "--left",
+        required=True,
+        metavar="CMD",
+        help="first command; @@ is replaced by the input file",
+    )
     runner.add_argument("--right", required=True, metavar="CMD", help="second command")
-    runner.add_argument("--seed", action="append", default=[], metavar="PATH",
-                        help="seed file. Repeat it")
-    runner.add_argument("--iters", type=int, default=200, metavar="N",
-                        help="mutated inputs to try (default: 200)")
-    runner.add_argument("--out", default="findings", metavar="DIR",
-                        help="output directory (default: findings)")
-    runner.add_argument("--timeout", type=float, default=5.0, metavar="S",
-                        help="seconds per run (default: 5)")
-    runner.add_argument("--rng", type=int, default=0, metavar="N",
-                        help="random seed, for a reproducible run (default: 0)")
+    runner.add_argument(
+        "--seed", action="append", default=[], metavar="PATH", help="seed file. Repeat it"
+    )
+    runner.add_argument(
+        "--iters", type=int, default=200, metavar="N", help="mutated inputs to try (default: 200)"
+    )
+    runner.add_argument(
+        "--out", default="findings", metavar="DIR", help="output directory (default: findings)"
+    )
+    runner.add_argument(
+        "--timeout", type=float, default=5.0, metavar="S", help="seconds per run (default: 5)"
+    )
+    runner.add_argument(
+        "--rng",
+        type=int,
+        default=0,
+        metavar="N",
+        help="random seed, for a reproducible run (default: 0)",
+    )
     runner.add_argument("--dict", metavar="PATH", help="dictionary file, one token per line")
-    runner.add_argument("--compare-stdout", action="store_true",
-                        help="also report inputs whose stdout differs")
-    runner.add_argument("--no-minimize", action="store_true",
-                        help="keep the input that found the difference")
+    runner.add_argument(
+        "--compare-stdout", action="store_true", help="also report inputs whose stdout differs"
+    )
+    runner.add_argument(
+        "--no-minimize", action="store_true", help="keep the input that found the difference"
+    )
     runner.add_argument("--cwd", metavar="DIR", help="working directory for the targets")
     runner.add_argument("--json", action="store_true", help="print the summary as JSON")
 
     triage = sub.add_parser("triage", help="summarise a previous run")
     triage.add_argument("directory", metavar="DIR")
     triage.add_argument("--json", action="store_true", help="machine-readable output")
+
+    reproduce = sub.add_parser("reproduce", help="run the input of a seed file again")
+    reproduce.add_argument(
+        "seed", metavar="SEED_JSON", help="seed file; a campaign writes one per finding"
+    )
+    reproduce.add_argument("--json", action="store_true", help="machine-readable output")
+
+    shrink = sub.add_parser(
+        "minimise",
+        aliases=["minimize"],
+        help="shrink the input of a seed file and keep the failure",
+    )
+    shrink.add_argument("seed", metavar="SEED_JSON")
+    shrink.add_argument(
+        "--out",
+        metavar="PATH",
+        help="where to write the smaller input (default: minimised.bin next to the seed)",
+    )
+    shrink.add_argument("--json", action="store_true", help="machine-readable output")
     return parser
 
 
@@ -82,7 +117,7 @@ def _run(args) -> int:
         except OSError as exc:
             print(f"difffuzz: cannot read seed {path}: {exc}", file=sys.stderr)
             return 2
-    tokens = ()
+    tokens: tuple[bytes, ...] = ()
     if args.dict:
         try:
             tokens = load_tokens(args.dict)
@@ -95,19 +130,33 @@ def _run(args) -> int:
         return 2
 
     judge = Judge(CRASH_MARKERS, compare_stdout=args.compare_stdout)
-    report = campaign(left, right, seeds, Path(args.out), iterations=args.iters,
-                      timeout=args.timeout, judge=judge, rng_seed=args.rng,
-                      tokens=tokens, shrink=not args.no_minimize, cwd=args.cwd)
+    report = campaign(
+        left,
+        right,
+        seeds,
+        Path(args.out),
+        iterations=args.iters,
+        timeout=args.timeout,
+        judge=judge,
+        rng_seed=args.rng,
+        tokens=tokens,
+        shrink=not args.no_minimize,
+        cwd=args.cwd,
+    )
 
     if args.json:
         print(json.dumps(report.summary(), indent=2))
     else:
         for finding in report.findings:
-            print(f"{finding.directory.name}  {finding.reason}  "
-                  f"{len(finding.data)} bytes  {finding.directory / 'input.bin'}")
-    print(f"difffuzz: {len(report.findings)} findings, {report.duplicates} duplicates, "
-          f"{report.executions} executions in {report.elapsed_ms / 1000:.1f} s",
-          file=sys.stderr)
+            print(
+                f"{finding.directory.name}  {finding.reason}  "
+                f"{len(finding.data)} bytes  {finding.directory / 'input.bin'}"
+            )
+    print(
+        f"difffuzz: {len(report.findings)} findings, {report.duplicates} duplicates, "
+        f"{report.executions} executions in {report.elapsed_ms / 1000:.1f} s",
+        file=sys.stderr,
+    )
     return 1 if report.findings else 0
 
 
@@ -131,9 +180,73 @@ def _triage(args) -> int:
     for _signature, items in groups.items():
         sizes = ", ".join(str(item["size"]) for item in items)
         print(f"{len(items)}x {items[0]['reason']}  sizes: {sizes}")
-    print(f"difffuzz: {len(reports)} findings in {len(groups)} groups, "
-          f"{summary.get('executions', 0)} executions", file=sys.stderr)
+    print(
+        f"difffuzz: {len(reports)} findings in {len(groups)} groups, "
+        f"{summary.get('executions', 0)} executions",
+        file=sys.stderr,
+    )
     return 1 if reports else 0
+
+
+def _load(path: str):
+    """Read a seed file, or print the reason it cannot be replayed."""
+    try:
+        return load_seed(Path(path))
+    except SeedError as exc:
+        print(f"difffuzz: {exc}", file=sys.stderr)
+        return None
+
+
+def _reproduce(args) -> int:
+    seed = _load(args.seed)
+    if seed is None:
+        return 2
+    result = replay(seed)
+    if args.json:
+        print(json.dumps(result.report(), indent=2))
+    elif result.reproduced:
+        print(
+            f"difffuzz: reproduced: {result.left.kind()} vs {result.right.kind()}  "
+            f"{len(result.data)} bytes  signature: {result.signature}"
+        )
+    else:
+        print(
+            f"difffuzz: no longer fails: {result.detail}  "
+            f"{result.left.kind()} vs {result.right.kind()}  signature: {result.signature}"
+        )
+        if result.expected:
+            print(f"difffuzz: the seed expected: {result.expected}")
+    return 0 if result.reproduced else 1
+
+
+def _minimise(args) -> int:
+    seed = _load(args.seed)
+    if seed is None:
+        return 2
+    report = minimise(seed)
+    if not report["reproduced"]:
+        print(
+            "difffuzz: the input no longer fails, so there is nothing to minimise", file=sys.stderr
+        )
+        return 1
+    data = bytes.fromhex(report["input_hex"])
+    default = (seed.path.parent if seed.path else Path(".")) / "minimised.bin"
+    out = Path(args.out) if args.out else default
+    try:
+        out.write_bytes(data)
+    except OSError as exc:
+        print(f"difffuzz: cannot write {out}: {exc}", file=sys.stderr)
+        return 2
+    payload = {**report, "out": str(out)}
+    if args.json:
+        print(json.dumps(payload, indent=2))
+    else:
+        print(
+            f"difffuzz: {report['original_size']} bytes -> {report['minimised_size']} bytes, "
+            f"still failing: {report['signature']}"
+        )
+        print(f"difffuzz: wrote {out}")
+    return 0
 
 
 def _main(argv: list[str] | None = None) -> int:
@@ -141,7 +254,11 @@ def _main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "run":
         return _run(args)
-    return _triage(args)
+    if args.command == "triage":
+        return _triage(args)
+    if args.command == "reproduce":
+        return _reproduce(args)
+    return _minimise(args)
 
 
 def main(argv: list[str] | None = None) -> int:

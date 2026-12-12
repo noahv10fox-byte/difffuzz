@@ -2,6 +2,7 @@
 
 Tests the mutation engine functions without needing a real target.
 """
+
 import random
 
 from difffuzz.mutate import INTERESTING, OPS, havoc, load_tokens, mutate
@@ -30,7 +31,8 @@ def test_load_tokens_returns_tuple():
     # Create a temp dictionary file
     import os
     import tempfile
-    with tempfile.NamedTemporaryFile(mode='w', suffix='.dict', delete=False) as f:
+
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".dict", delete=False) as f:
         f.write("GET\nPOST\nPUT\n")
         dict_path = f.name
     try:
