@@ -23,7 +23,7 @@ Homepage = "https://github.com/noahv10fox-byte/difffuzz"
 Repository = "https://github.com/noahv10fox-byte/difffuzz"
 
 [project.optional-dependencies]
-dev = ["pytest>=7", "ruff>=0.6"]
+dev = ["pytest>=7", "pytest-cov>=4", "ruff>=0.6"]
 
 [project.scripts]
 difffuzz = "difffuzz.cli:main"
