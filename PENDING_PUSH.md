@@ -40,5 +40,5 @@ git -c credential.helper=manager push origin main
 | --- | --- | --- |
 | `ruff check .` | 0 | |
 | `ruff format --check .` | 0 | 16 ficheros ya formateados |
-| `mypy src` | no se pudo ejecutar | Windows Application Control bloqueó una DLL de mypy. El código no cambió desde el último exit 0. |
-| `pytest --cov --cov-fail-under=85` | 0 | 58 tests, 93.40 % |
+| `mypy src` | no se pudo ejecutar aquí | Windows Application Control bloquea una DLL de mypy en este PC. El CI de Linux ejecuta `python -m mypy src` en cada push. |
+| `pytest --cov --cov-fail-under=85` | 0 | 66 tests, 93.99 % |

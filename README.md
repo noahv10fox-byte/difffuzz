@@ -230,6 +230,40 @@ Exit codes: `0` no difference, `1` at least one finding, `2` bad input. For
 - **No parallel workers yet.** One input at a time.
 - **Windows crash codes** are detected by value (`0xC0000000` and above), so a program that returns such a code on purpose looks like a crash.
 
+### What this does not cover
+
+- **No coverage and no symbolic execution.** Reachability depends on the seeds and
+  the mutations, so a deep branch may never be reached.
+- **No memory-safety detection.** A crash is found through the markers in
+  `triage.py`, not through a sanitizer. Build the target with ASan or UBSan to
+  see more.
+- **No exploit and no severity.** It keeps the input that shows a difference; it
+  does not say whether that difference is a security bug.
+- **No remote target.** Two local commands, one input file or standard input.
+- **No parallel workers.** One input at a time.
+
+### Tested on
+
+| System | Python | How |
+| --- | --- | --- |
+| Windows x86-64 (this machine) | 3.10.11 | development and local runs |
+| Ubuntu 24.04 x86-64 | 3.10, 3.11, 3.12, 3.13 | CI on every push |
+| macOS (latest CI runner) | 3.12 | CI on every push |
+
+### Assumptions
+
+- A target reads the input from the file named by `@@`, or from standard input
+  when `@@` is absent. It must be a real child process, not a library call.
+- A run stops at `--timeout`. A timeout is its own outcome, not a crash.
+- A crash is a signal, a Windows exception code, or a marker on stderr (for
+  example `Traceback (most recent call last)`). It is not a sanitizer build.
+- Targets are deterministic on the same input. A target that changes its exit
+  code between runs looks like a finding.
+- The signature comes from the exit code and the last error line. Two different
+  bugs that print the same line count as one finding.
+- No assumption about glibc, a kernel version or a CPU. The tool only assumes
+  child processes with an exit code, stderr and stdout.
+
 ---
 
 
