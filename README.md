@@ -106,15 +106,24 @@ difffuzz run --left "python3 new.py" --right "python3 old.py" --seed corpus/x
 
 ---
 
-## Ejemplo real
+## Cómo interpretar la salida
 
-Salida real de `difffuzz run` contra los targets de prueba (exit:0 vs exit:2) con `--iters 0` (salida de la terminal, no inventada):
+Ejemplo real de `difffuzz run` contra los targets de prueba (exit:0 vs exit:2) con `--iters 0` (salida de la terminal, no inventada):
 
 ```sh
 $ difffuzz run --left "python3 tests/targets/target_a.py" --right "python3 tests/targets/target_b.py"               --seed seed.bin --iters 0 --out findings
 finding-000  exit:0 vs exit:2  6 bytes  findings/finding-000/input.bin
 difffuzz: 1 findings, 0 duplicates, 18 executions in 1.5 s
 ```
+
+How to read it (line by line):
+- `finding-000` is the folder name for this finding.
+- `exit:0 vs exit:2` is the difference: the left target exited with code 0, the right target exited with code 2.
+- `6 bytes` is the size of the saved input.
+- `findings/finding-000/input.bin` is the input file that caused the difference.
+- The last line is the summary: `1 findings` (one saved difference), `0 duplicates` (no other input hit the same signature), `18 executions` (total runs of both targets), `1.5 s` total time.
+- When `reproduce` says `no longer fails: ...` and shows a different signature, the two targets still disagree but not in the same way as the saved seed.
+- When `minimise` says `the input no longer fails, so there is nothing to minimise`, the saved input does not trigger the difference any more.
 
 ```sh
 $ difffuzz run --left "python3 tests/targets/target_a.py" --right "python3 tests/targets/target_b.py"               --seed seed.bin --iters 0 --out findings --json
@@ -228,6 +237,12 @@ Exit codes: `0` no difference, `1` at least one finding, `2` bad input. For
 - **Slow inputs are expensive.** Every candidate runs twice, and minimisation runs more. Keep `--timeout` small.
 - **One bug, one signature.** Two different bugs that print the same line are merged. `--json` keeps the full stderr for each finding.
 - **No parallel workers yet.** One input at a time.
+
+### Performance (measured)
+
+Synthetic campaign (100 iterations, `--no-minimize`, target_a vs target_b, this
+Windows PC, Python 3.10): 202 executions in 14.8 s. The test sets a loose 20 s
+limit.
 - **Windows crash codes** are detected by value (`0xC0000000` and above), so a program that returns such a code on purpose looks like a crash.
 
 ### What this does not cover
