@@ -111,7 +111,7 @@ difffuzz run --left "python3 new.py" --right "python3 old.py" --seed corpus/x
 Ejemplo real de `difffuzz run` contra los targets de prueba (exit:0 vs exit:2) con `--iters 0` (salida de la terminal, no inventada):
 
 ```sh
-$ difffuzz run --left "python3 tests/targets/target_a.py" --right "python3 tests/targets/target_b.py"               --seed seed.bin --iters 0 --out findings
+$ difffuzz run --left "python3 tests/targets/target_a.py" --right "python3 tests/targets/target_b.py"               --seed examples/seed.bin --iters 0 --out findings
 finding-000  exit:0 vs exit:2  6 bytes  findings/finding-000/input.bin
 difffuzz: 1 findings, 0 duplicates, 18 executions in 1.5 s
 ```
@@ -126,7 +126,7 @@ How to read it (line by line):
 - When `minimise` says `the input no longer fails, so there is nothing to minimise`, the saved input does not trigger the difference any more.
 
 ```sh
-$ difffuzz run --left "python3 tests/targets/target_a.py" --right "python3 tests/targets/target_b.py"               --seed seed.bin --iters 0 --out findings --json
+$ difffuzz run --left "python3 tests/targets/target_a.py" --right "python3 tests/targets/target_b.py"               --seed examples/seed.bin --iters 0 --out findings --json
 {
   "findings": 1,
   "duplicates": 0,
@@ -303,7 +303,7 @@ tests/targets/             two small programs that disagree on purpose
 1. Update the version in `pyproject.toml` and `src/difffuzz/__init__.py`.
 2. Add a section to `CHANGELOG.md`.
 3. Commit and push to `main`.
-4. Create and push a tag: `git tag v0.5.0 && git push origin v0.5.0`.
+4. Create and push a tag: `git tag v0.6.0 && git push origin v0.6.0`.
 5. The `release.yml` workflow checks that the tag matches `pyproject.toml`, builds wheel and sdist, and uploads them to the GitHub release.
 
 ## 📄 License

@@ -18,6 +18,17 @@ All notable changes to this project will be documented in this file.
 - CI stability improvements
 - `run()` refactored with `_execute` and `NamedTemporaryFile` context manager
 
+## [v0.6.0] - 2026-12-13
+
+### Added
+- `examples/seed.bin` minimal seed used by the README example.
+- `src/difffuzz/__main__.py` so the package runs with `python -m difffuzz`.
+- `tests/test_readme_examples.py` runs the README commands (`basic`, `--json`)
+  against the example files and checks key output lines.
+
+### Changed
+- README example uses `--seed examples/seed.bin`.
+
 ## [v0.5.0] - 2026-12-13
 
 ### Added
