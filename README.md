@@ -298,6 +298,14 @@ src/difffuzz/reproduce.py  replay and shrink one saved input
 tests/targets/             two small programs that disagree on purpose
 ```
 
+## Publicar una versión
+
+1. Update the version in `pyproject.toml` and `src/difffuzz/__init__.py`.
+2. Add a section to `CHANGELOG.md`.
+3. Commit and push to `main`.
+4. Create and push a tag: `git tag v0.5.0 && git push origin v0.5.0`.
+5. The `release.yml` workflow checks that the tag matches `pyproject.toml`, builds wheel and sdist, and uploads them to the GitHub release.
+
 ## 📄 License
 
 MIT. See [LICENSE](LICENSE).
