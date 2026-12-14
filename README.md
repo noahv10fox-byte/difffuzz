@@ -71,6 +71,20 @@ any two commands, including scripts.
 | ✂️ **Minimise** | Delta debugging: shrink the input, keep the signature |
 | 🔁 **Feedback** | A new outcome adds the input to the corpus |
 
+### Difference kind
+
+Every JSON report now carries `difference_kind`: one of `exit_code`, `signal`,
+`crash`, `timeout` or `stdout`. It classifies the disagreement so triage can
+filter bug types without re-running:
+
+```json
+{
+  "difference_kind": "exit_code",
+  "left": {"kind": "exit:0", "code": 0, "timed_out": false},
+  "right": {"kind": "exit:2", "code": 2, "timed_out": false}
+}
+```
+
 ### Triage an old run
 
 ```sh

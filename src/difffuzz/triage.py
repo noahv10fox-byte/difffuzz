@@ -97,6 +97,28 @@ class Judge:
             return "stdout differs"
         return None
 
+    def difference_kind(self, left: Outcome, right: Outcome) -> str | None:
+        """Classify the difference type, or return None when there is no difference."""
+        left_why = self.why(left)
+        right_why = self.why(right)
+        if left_why == right_why:
+            if self.compare_stdout and left.stdout != right.stdout:
+                return "stdout"
+            return None
+        if left.timed_out or right.timed_out:
+            return "timeout"
+        left_crash = self.crashed(left)
+        right_crash = self.crashed(right)
+        if left_crash or right_crash:
+            if left.code < 0 or right.code < 0:
+                return "signal"
+            if ((left.code & 0xFFFFFFFF) >= WINDOWS_CRASH_BASE) or (
+                (right.code & 0xFFFFFFFF) >= WINDOWS_CRASH_BASE
+            ):
+                return "signal"
+            return "crash"
+        return "exit_code"
+
     def combined(self, left: Outcome, right: Outcome) -> str:
         return f"{self.signature(left)} || {self.signature(right)}"
 

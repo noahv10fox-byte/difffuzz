@@ -18,6 +18,18 @@ All notable changes to this project will be documented in this file.
 - CI stability improvements
 - `run()` refactored with `_execute` and `NamedTemporaryFile` context manager
 
+## [v0.8.0] - 2026-12-14
+
+### Added
+- `difference_kind`: every JSON report (finding, reproduce) now classifies the
+  difference as `exit_code`, `signal`, `crash`, `timeout` or `stdout`, so
+  triage can filter bug types without re-running.
+- `Judge.difference_kind(left, right)` exposes the same classification to
+  callers.
+
+### Changed
+- Nothing else; all existing fields and `schema_version: 1` are unchanged.
+
 ## [v0.7.0] - 2026-12-14
 
 ### Added

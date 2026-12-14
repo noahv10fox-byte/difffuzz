@@ -37,6 +37,7 @@ class Finding:
     first_diff_offset: int | None = None
     left_byte: int | None = None
     right_byte: int | None = None
+    difference_kind: str | None = None
 
     def report(self) -> dict:
         return {
@@ -63,6 +64,7 @@ class Finding:
             "first_diff_offset": self.first_diff_offset,
             "left_byte": self.left_byte,
             "right_byte": self.right_byte,
+            "difference_kind": self.difference_kind,
         }
 
 
@@ -171,6 +173,7 @@ def campaign(
             first_diff_offset=offset,
             left_byte=left_byte,
             right_byte=right_byte,
+            difference_kind=judge.difference_kind(left_out, right_out),
         )
         finding.minimised = minimised
         seed = {

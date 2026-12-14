@@ -72,6 +72,7 @@ class Result:
     first_diff_offset: int | None = None
     left_byte: int | None = None
     right_byte: int | None = None
+    difference_kind: str | None = None
 
     def report(self) -> dict:
         return {
@@ -84,6 +85,7 @@ class Result:
             "first_diff_offset": self.first_diff_offset,
             "left_byte": self.left_byte,
             "right_byte": self.right_byte,
+            "difference_kind": self.difference_kind,
             "size": len(self.data),
             "input_hex": self.data.hex(),
             "left": {
@@ -196,6 +198,7 @@ def replay(seed: Seed, judge: Judge | None = None) -> Result:
     differs = judge.compare(left_out, right_out) is not None
     same = None if seed.signature is None else signature == seed.signature
     offset = first_difference(left_out.stdout, right_out.stdout)
+    kind = judge.difference_kind(left_out, right_out)
     left_byte = (
         None if offset is None or offset >= len(left_out.stdout) else left_out.stdout[offset]
     )
@@ -220,6 +223,7 @@ def replay(seed: Seed, judge: Judge | None = None) -> Result:
         first_diff_offset=offset,
         left_byte=left_byte,
         right_byte=right_byte,
+        difference_kind=kind,
     )
 
 
