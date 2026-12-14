@@ -193,7 +193,14 @@ def _triage(args) -> int:
         return 1 if reports else 0
     for _signature, items in groups.items():
         sizes = ", ".join(str(item["size"]) for item in items)
-        print(f"{len(items)}x {items[0]['reason']}  sizes: {sizes}")
+        out_sizes = ", ".join(
+            f"{item['left'].get('stdout_size', 0)}/{item['right'].get('stdout_size', 0)}"
+            for item in items
+        )
+        print(
+            f"{len(items)}x {items[0]['reason']}  sizes: {sizes}  "
+            f"stdout bytes (left/right): {out_sizes}"
+        )
     print(
         f"difffuzz: {len(reports)} findings in {len(groups)} groups, "
         f"{summary.get('executions', 0)} executions",

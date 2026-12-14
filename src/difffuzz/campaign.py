@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .mutate import havoc, mutate
-from .runner import Outcome, Target, run
+from .runner import LaunchError, Outcome, Target, run
 from .triage import Judge, first_difference, minimize
 
 MAX_CORPUS = 200
@@ -53,12 +53,16 @@ class Finding:
                 "code": self.left.code,
                 "timed_out": self.left.timed_out,
                 "stderr": self.left.stderr.decode("utf-8", "replace")[-2000:],
+                "stdout_size": len(self.left.stdout),
+                "stderr_size": len(self.left.stderr),
             },
             "right": {
                 "kind": self.right.kind(),
                 "code": self.right.code,
                 "timed_out": self.right.timed_out,
                 "stderr": self.right.stderr.decode("utf-8", "replace")[-2000:],
+                "stdout_size": len(self.right.stdout),
+                "stderr_size": len(self.right.stderr),
             },
             "input_hex": self.data[:4096].hex(),
             "first_diff_offset": self.first_diff_offset,
@@ -95,6 +99,10 @@ class Report:
 def _write_finding(out_dir: Path, finding: Finding, seed: dict) -> None:
     finding.directory.mkdir(parents=True, exist_ok=True)
     (finding.directory / "input.bin").write_bytes(finding.data)
+    (finding.directory / "left.stdout.bin").write_bytes(finding.left.stdout)
+    (finding.directory / "right.stdout.bin").write_bytes(finding.right.stdout)
+    (finding.directory / "left.stderr.bin").write_bytes(finding.left.stderr)
+    (finding.directory / "right.stderr.bin").write_bytes(finding.right.stderr)
     (finding.directory / "report.json").write_text(
         json.dumps(finding.report(), indent=2), encoding="utf-8"
     )
@@ -147,8 +155,14 @@ def campaign(
 
             def keeps(candidate: bytes) -> bool:
                 report.executions += 2
-                again_left = run(left, candidate, timeout, cwd)
-                again_right = run(right, candidate, timeout, cwd)
+                try:
+                    again_left = run(left, candidate, timeout, cwd)
+                except LaunchError as exc:
+                    again_left = Outcome(127, False, b"", str(exc).encode("utf-8", "replace"), 0)
+                try:
+                    again_right = run(right, candidate, timeout, cwd)
+                except LaunchError as exc:
+                    again_right = Outcome(127, False, b"", str(exc).encode("utf-8", "replace"), 0)
                 return judge.combined(again_left, again_right) == signature
 
             final = minimize(data, keeps)
@@ -190,11 +204,17 @@ def campaign(
 
     def execute(data: bytes) -> Outcome:
         report.executions += 1
-        return run(left, data, timeout, cwd)
+        try:
+            return run(left, data, timeout, cwd)
+        except LaunchError as exc:
+            return Outcome(127, False, b"", str(exc).encode("utf-8", "replace"), 0)
 
     def execute_right(data: bytes) -> Outcome:
         report.executions += 1
-        return run(right, data, timeout, cwd)
+        try:
+            return run(right, data, timeout, cwd)
+        except LaunchError as exc:
+            return Outcome(127, False, b"", str(exc).encode("utf-8", "replace"), 0)
 
     for seed in seeds:
         if not seed:

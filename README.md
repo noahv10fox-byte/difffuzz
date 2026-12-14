@@ -357,3 +357,17 @@ null` and null bytes.
 
 Limits: `--repeat` must be at least 1. Launch errors are treated as a
 difference, not a crash of difffuzz.
+
+## Saved target output
+
+Every finding directory now also contains the captured streams:
+
+- `left.stdout.bin`, `right.stdout.bin`
+- `left.stderr.bin`, `right.stderr.bin`
+
+`report.json` adds `stdout_size` and `stderr_size` to each side, so you can
+triage without re-running the targets. A target that cannot start is treated
+as a finding (`exit:127`) rather than crashing difffuzz. Empty output gives
+size `0`.
+
+Limits: outputs are saved in full (they are already captured in memory).

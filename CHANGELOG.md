@@ -18,6 +18,17 @@ All notable changes to this project will be documented in this file.
 - CI stability improvements
 - `run()` refactored with `_execute` and `NamedTemporaryFile` context manager
 
+## [0.10.0] - 2026-12-14
+
+### Added
+- Every finding directory now saves `left.stdout.bin`, `right.stdout.bin`,
+  `left.stderr.bin` and `right.stderr.bin`.
+- `report.json` adds `stdout_size` and `stderr_size` to each side.
+
+### Changed
+- A target that cannot start is treated as a finding (`exit:127`) instead of
+  crashing difffuzz.
+
 ## [0.9.0] - 2026-12-14
 
 ### Added
