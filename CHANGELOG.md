@@ -18,6 +18,13 @@ All notable changes to this project will be documented in this file.
 - CI stability improvements
 - `run()` refactored with `_execute` and `NamedTemporaryFile` context manager
 
+## [0.12.0] - 2026-12-14
+
+### Added
+- Each finding `report.json` now includes a `dir` field with the finding folder
+  path. `difffuzz triage` prints `dirs:` per group to jump straight to the
+  saved input.
+
 ## [0.11.0] - 2026-12-14
 
 ### Added

@@ -372,6 +372,16 @@ size `0`.
 
 Limits: outputs are saved in full (they are already captured in memory).
 
+## Triage navigation
+
+Each finding `report.json` includes a `dir` field with the finding folder path.
+`difffuzz triage` prints `dirs:` for each group so you can open the folder
+directly:
+
+```text
+1x exit:0 vs exit:2  sizes: 6  stdout bytes (left/right): 3/3  dirs: out/finding-000
+```
+
 ## Run configuration in the report
 
 `summary.json` now includes a `config` block with the target commands,

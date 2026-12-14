@@ -197,9 +197,10 @@ def _triage(args) -> int:
             f"{item['left'].get('stdout_size', 0)}/{item['right'].get('stdout_size', 0)}"
             for item in items
         )
+        dirs = ", ".join(item.get("dir", "?") for item in items)
         print(
             f"{len(items)}x {items[0]['reason']}  sizes: {sizes}  "
-            f"stdout bytes (left/right): {out_sizes}"
+            f"stdout bytes (left/right): {out_sizes}  dirs: {dirs}"
         )
     cfg = summary.get("config") or {}
     left = " ".join(cfg.get("left", []))

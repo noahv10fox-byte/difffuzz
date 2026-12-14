@@ -69,6 +69,7 @@ class Finding:
             "left_byte": self.left_byte,
             "right_byte": self.right_byte,
             "difference_kind": self.difference_kind,
+            "dir": str(self.directory),
         }
 
 
