@@ -89,7 +89,9 @@ def _build_parser() -> argparse.ArgumentParser:
         "difference changed, 2 the seed file cannot be read or is not a seed.",
     )
     reproduce.add_argument(
-        "seed", metavar="SEED_JSON", help="seed file; a campaign writes one per finding"
+        "seed",
+        metavar="SEED_JSON_OR_DIR",
+        help="seed file, or a findings directory to replay all saved findings",
     )
     reproduce.add_argument(
         "--repeat",
@@ -237,6 +239,34 @@ def _load(path: str):
 
 
 def _reproduce(args) -> int:
+    path = Path(args.seed)
+    if path.is_dir():
+        seeds = sorted(path.glob("finding-*/seed.json"))
+        if not seeds:
+            print(f"difffuzz: no seed.json files found in {path}", file=sys.stderr)
+            return 2
+        results = []
+        for seed_path in seeds:
+            seed = _load(str(seed_path))
+            if seed is None:
+                return 2
+            results.append((seed_path.parent.name, replay(seed, repeats=args.repeat)))
+        if args.json:
+            print(
+                json.dumps(
+                    {"results": [{"finding": name, **r.report()} for name, r in results]}, indent=2
+                )
+            )
+        else:
+            for name, result in results:
+                status = "reproduced" if result.reproduced else "gone"
+                print(
+                    f"{name}  {status}  {result.left.kind()} vs {result.right.kind()}  {result.signature}"
+                )
+        reproduced = sum(1 for _, r in results if r.reproduced)
+        print(f"difffuzz: {reproduced}/{len(results)} findings still reproduce", file=sys.stderr)
+        return 0 if reproduced == len(results) else 1
+
     seed = _load(args.seed)
     if seed is None:
         return 2

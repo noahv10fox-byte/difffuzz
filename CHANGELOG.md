@@ -18,6 +18,12 @@ All notable changes to this project will be documented in this file.
 - CI stability improvements
 - `run()` refactored with `_execute` and `NamedTemporaryFile` context manager
 
+## [0.14.0] - 2026-12-14
+
+### Added
+- `difffuzz reproduce DIR` replays every `seed.json` in a findings directory
+  and reports how many still reproduce (also available as JSON).
+
 ## [0.13.0] - 2026-12-14
 
 ### Added

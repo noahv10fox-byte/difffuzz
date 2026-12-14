@@ -391,6 +391,17 @@ saved. Useful when you only need a few inputs to start fixing:
 $ difffuzz run --left ... --right ... --seed seed.bin --iters 1000 --max-findings 3
 ```
 
+## Replaying a whole run
+
+`difffuzz reproduce DIR` replays every `seed.json` in a findings directory and
+reports how many still reproduce:
+
+```sh
+$ difffuzz reproduce findings/
+finding-000  reproduced  exit:0 vs exit:2  exit:0 || exit:2
+difffuzz: 1/1 findings still reproduce
+```
+
 ## Run configuration in the report
 
 `summary.json` now includes a `config` block with the target commands,
