@@ -18,6 +18,25 @@ All notable changes to this project will be documented in this file.
 - CI stability improvements
 - `run()` refactored with `_execute` and `NamedTemporaryFile` context manager
 
+## [v0.7.0] - 2026-12-14
+
+### Added
+- `reproduce` and `run` JSON now report `first_diff_offset`, `left_byte` and
+  `right_byte`: the first byte where the two targets' stdout differs, so a
+  changed output can be located without re-running.
+- `schema_version: 1` on every JSON document (run summary, finding report,
+  reproduce and minimise).
+- `difffuzz reproduce` and `difffuzz minimise` `--help` now state their exit
+  codes.
+
+### Fixed
+- A target that cannot be started is reported as a launch error (exit code 2)
+  instead of an unhandled exception.
+- `python -m difffuzz` now propagates the exit code.
+
+### Changed
+- Ruff pinned to 0.17.7 in the dev dependencies.
+
 ## [v0.6.0] - 2026-12-13
 
 ### Added

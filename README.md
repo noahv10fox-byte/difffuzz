@@ -191,6 +191,11 @@ words.
 they agree now or the difference changed, `2` the seed file cannot be read or is
 not a seed.
 
+When the two targets disagree on stdout, `reproduce --json` (and every finding
+report) now carries `first_diff_offset`, `left_byte` and `right_byte`, so you
+can see where the outputs first differ (offset 0 means the first byte). A value
+of `null` means the two outputs are identical.
+
 ---
 
 
@@ -303,7 +308,7 @@ tests/targets/             two small programs that disagree on purpose
 1. Update the version in `pyproject.toml` and `src/difffuzz/__init__.py`.
 2. Add a section to `CHANGELOG.md`.
 3. Commit and push to `main`.
-4. Create and push a tag: `git tag v0.6.0 && git push origin v0.6.0`.
+4. Create and push a tag: `git tag v0.7.0 && git push origin v0.6.0`.
 5. The `release.yml` workflow checks that the tag matches `pyproject.toml`, builds wheel and sdist, and uploads them to the GitHub release.
 
 ## 📄 License

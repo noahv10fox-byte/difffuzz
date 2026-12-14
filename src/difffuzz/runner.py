@@ -71,6 +71,12 @@ def _execute(
         return result.returncode, result.stdout, result.stderr, False
     except subprocess.TimeoutExpired as exc:
         return -1, exc.stdout or b"", exc.stderr or b"", True
+    except OSError as exc:
+        raise LaunchError(f"cannot start {command[0]!r}: {exc}") from exc
+
+
+class LaunchError(Exception):
+    """A target could not be started."""
 
 
 def run(target: Target, data: bytes, timeout: float = 5.0, cwd: str | None = None) -> Outcome:

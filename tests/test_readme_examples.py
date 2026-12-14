@@ -52,7 +52,7 @@ def test_readme_basic_command():
 
 
 def test_readme_json_command():
-    marker = "$ difffuzz run --left \"python3 tests/targets/target_a.py\" --right \"python3 tests/targets/target_b.py\"               --seed examples/seed.bin --iters 0 --out findings --json"
+    marker = '$ difffuzz run --left "python3 tests/targets/target_a.py" --right "python3 tests/targets/target_b.py"               --seed examples/seed.bin --iters 0 --out findings --json'
     idx = README.find(marker)
     start = README.rfind("```sh\n", 0, idx)
     assert start != -1

@@ -11,7 +11,7 @@ from . import __version__
 from .campaign import campaign
 from .mutate import load_tokens
 from .reproduce import SeedError, load_seed, minimise, replay
-from .runner import Target
+from .runner import LaunchError, Target
 from .triage import CRASH_MARKERS, Judge
 
 _EPILOG = (
@@ -75,7 +75,12 @@ def _build_parser() -> argparse.ArgumentParser:
     triage.add_argument("directory", metavar="DIR")
     triage.add_argument("--json", action="store_true", help="machine-readable output")
 
-    reproduce = sub.add_parser("reproduce", help="run the input of a seed file again")
+    reproduce = sub.add_parser(
+        "reproduce",
+        help="run the input of a seed file again",
+        epilog="Exit codes: 0 the targets still disagree, 1 they agree now or the "
+        "difference changed, 2 the seed file cannot be read or is not a seed.",
+    )
     reproduce.add_argument(
         "seed", metavar="SEED_JSON", help="seed file; a campaign writes one per finding"
     )
@@ -85,6 +90,8 @@ def _build_parser() -> argparse.ArgumentParser:
         "minimise",
         aliases=["minimize"],
         help="shrink the input of a seed file and keep the failure",
+        epilog="Exit codes: 0 the input still fails, 1 it no longer fails, "
+        "2 the seed file cannot be read or is not a seed.",
     )
     shrink.add_argument("seed", metavar="SEED_JSON")
     shrink.add_argument(
@@ -268,6 +275,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     except KeyboardInterrupt:
         return 130
+    except LaunchError as exc:
+        print(f"difffuzz: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .runner import Outcome, Target, run
-from .triage import Judge, minimize
+from .triage import Judge, first_difference, minimize
 
 MAX_INPUT = 1 << 20
 
@@ -69,6 +69,9 @@ class Result:
     data: bytes
     left: Outcome
     right: Outcome
+    first_diff_offset: int | None = None
+    left_byte: int | None = None
+    right_byte: int | None = None
 
     def report(self) -> dict:
         return {
@@ -77,6 +80,10 @@ class Result:
             "signature": self.signature,
             "expected_signature": self.expected,
             "same_signature": self.same_signature,
+            "schema_version": 1,
+            "first_diff_offset": self.first_diff_offset,
+            "left_byte": self.left_byte,
+            "right_byte": self.right_byte,
             "size": len(self.data),
             "input_hex": self.data.hex(),
             "left": {
@@ -188,6 +195,13 @@ def replay(seed: Seed, judge: Judge | None = None) -> Result:
     left_out, right_out, signature = _run_both(seed, judge)
     differs = judge.compare(left_out, right_out) is not None
     same = None if seed.signature is None else signature == seed.signature
+    offset = first_difference(left_out.stdout, right_out.stdout)
+    left_byte = (
+        None if offset is None or offset >= len(left_out.stdout) else left_out.stdout[offset]
+    )
+    right_byte = (
+        None if offset is None or offset >= len(right_out.stdout) else right_out.stdout[offset]
+    )
     if not differs:
         detail = "the two targets agree now"
     elif same is False:
@@ -203,6 +217,9 @@ def replay(seed: Seed, judge: Judge | None = None) -> Result:
         seed.data,
         left_out,
         right_out,
+        first_diff_offset=offset,
+        left_byte=left_byte,
+        right_byte=right_byte,
     )
 
 
@@ -216,6 +233,7 @@ def minimise(seed: Seed, judge: Judge | None = None) -> dict:
     left_out, right_out, signature = _run_both(seed, judge)
     if judge.compare(left_out, right_out) is None:
         return {
+            "schema_version": 1,
             "reproduced": False,
             "signature": signature,
             "original_size": len(seed.data),
@@ -234,6 +252,7 @@ def minimise(seed: Seed, judge: Judge | None = None) -> dict:
 
     final = minimize(seed.data, keeps)
     return {
+        "schema_version": 1,
         "reproduced": True,
         "signature": signature,
         "original_size": len(seed.data),

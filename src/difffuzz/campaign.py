@@ -16,7 +16,7 @@ from pathlib import Path
 
 from .mutate import havoc, mutate
 from .runner import Outcome, Target, run
-from .triage import Judge, minimize
+from .triage import Judge, first_difference, minimize
 
 MAX_CORPUS = 200
 
@@ -34,9 +34,13 @@ class Finding:
     minimised: bool = False
     duplicates: int = 0
     unique_count: int = 1
+    first_diff_offset: int | None = None
+    left_byte: int | None = None
+    right_byte: int | None = None
 
     def report(self) -> dict:
         return {
+            "schema_version": 1,
             "index": self.index,
             "reason": self.reason,
             "signature": self.signature,
@@ -56,6 +60,9 @@ class Finding:
                 "stderr": self.right.stderr.decode("utf-8", "replace")[-2000:],
             },
             "input_hex": self.data[:4096].hex(),
+            "first_diff_offset": self.first_diff_offset,
+            "left_byte": self.left_byte,
+            "right_byte": self.right_byte,
         }
 
 
@@ -71,6 +78,7 @@ class Report:
 
     def summary(self) -> dict:
         return {
+            "schema_version": 1,
             "findings": len(self.findings),
             "duplicates": self.duplicates,
             "executions": self.executions,
@@ -144,6 +152,13 @@ def campaign(
             final = minimize(data, keeps)
             minimised = len(final) < len(data)
         directory = out_dir / f"finding-{len(report.findings):03d}"
+        offset = first_difference(left_out.stdout, right_out.stdout)
+        left_byte = (
+            None if offset is None or offset >= len(left_out.stdout) else left_out.stdout[offset]
+        )
+        right_byte = (
+            None if offset is None or offset >= len(right_out.stdout) else right_out.stdout[offset]
+        )
         finding = Finding(
             len(report.findings),
             reason,
@@ -153,6 +168,9 @@ def campaign(
             left_out,
             right_out,
             directory,
+            first_diff_offset=offset,
+            left_byte=left_byte,
+            right_byte=right_byte,
         )
         finding.minimised = minimised
         seed = {

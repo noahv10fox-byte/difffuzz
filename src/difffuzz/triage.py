@@ -130,3 +130,18 @@ def minimize(data: bytes, keeps, max_steps: int = 2000) -> bytes:
                 break
             chunk //= 2
     return best
+
+
+def first_difference(left: bytes, right: bytes) -> int | None:
+    """Index of the first byte where ``left`` and ``right`` differ.
+
+    Returns ``None`` when the two are identical (including both empty). When
+    one is a prefix of the other, the index is the length of the shorter one.
+    """
+    limit = min(len(left), len(right))
+    for index in range(limit):
+        if left[index] != right[index]:
+            return index
+    if len(left) != len(right):
+        return limit
+    return None
