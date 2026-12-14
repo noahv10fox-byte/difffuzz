@@ -18,6 +18,15 @@ All notable changes to this project will be documented in this file.
 - CI stability improvements
 - `run()` refactored with `_execute` and `NamedTemporaryFile` context manager
 
+## [0.9.0] - 2026-12-14
+
+### Added
+- `difffuzz reproduce --repeat N` re-runs the same input to check stability.
+- JSON reports now include `runs`, `disagreements` and `stable` (`schema_version` stays `1`).
+
+### Changed
+- A target that cannot start is reported as a stable difference (`exit:127` with the error in stderr), not as a crash of difffuzz.
+
 ## [v0.8.0] - 2026-12-14
 
 ### Added

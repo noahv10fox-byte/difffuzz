@@ -23,7 +23,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from .runner import Outcome, Target, run
+from .runner import LaunchError, Outcome, Target, run
 from .triage import Judge, first_difference, minimize
 
 MAX_INPUT = 1 << 20
@@ -73,6 +73,9 @@ class Result:
     left_byte: int | None = None
     right_byte: int | None = None
     difference_kind: str | None = None
+    runs: int = 1
+    disagreements: int = 0
+    stable: bool = True
 
     def report(self) -> dict:
         return {
@@ -86,6 +89,9 @@ class Result:
             "left_byte": self.left_byte,
             "right_byte": self.right_byte,
             "difference_kind": self.difference_kind,
+            "runs": self.runs,
+            "disagreements": self.disagreements,
+            "stable": self.stable,
             "size": len(self.data),
             "input_hex": self.data.hex(),
             "left": {
@@ -182,18 +188,26 @@ def load_seed(path: Path) -> Seed:
 
 
 def _run_both(seed: Seed, judge: Judge) -> tuple[Outcome, Outcome, str]:
-    left_out = run(seed.left, seed.data, seed.timeout, seed.cwd)
-    right_out = run(seed.right, seed.data, seed.timeout, seed.cwd)
+    try:
+        left_out = run(seed.left, seed.data, seed.timeout, seed.cwd)
+    except LaunchError as exc:
+        left_out = Outcome(127, False, b"", str(exc).encode("utf-8", "replace"), 0)
+    try:
+        right_out = run(seed.right, seed.data, seed.timeout, seed.cwd)
+    except LaunchError as exc:
+        right_out = Outcome(127, False, b"", str(exc).encode("utf-8", "replace"), 0)
     return left_out, right_out, judge.combined(left_out, right_out)
 
 
-def replay(seed: Seed, judge: Judge | None = None) -> Result:
+def replay(seed: Seed, judge: Judge | None = None, repeats: int = 1) -> Result:
     """Run the input again and say whether the failure is still there.
 
     The failure counts as reproduced when the two targets disagree, and the
     signature matches the seed when the seed carries one.
     """
     judge = judge or Judge()
+    if repeats < 1:
+        raise ValueError("repeats must be at least 1")
     left_out, right_out, signature = _run_both(seed, judge)
     differs = judge.compare(left_out, right_out) is not None
     same = None if seed.signature is None else signature == seed.signature
@@ -211,6 +225,18 @@ def replay(seed: Seed, judge: Judge | None = None) -> Result:
         detail = "the two targets still disagree, but the difference changed"
     else:
         detail = "the two targets still disagree"
+    # Stability: re-run the same input to see whether the outcome is repeatable.
+    disagreements = 1 if differs else 0
+    differing_signatures: set[str] = {signature} if differs else set()
+    for _ in range(repeats - 1):
+        extra_left, extra_right, extra_signature = _run_both(seed, judge)
+        if judge.compare(extra_left, extra_right) is not None:
+            disagreements += 1
+            differing_signatures.add(extra_signature)
+    if disagreements == 0 or disagreements == repeats:
+        stable = disagreements == 0 or len(differing_signatures) == 1
+    else:
+        stable = False
     return Result(
         differs and same is not False,
         signature,
@@ -224,6 +250,9 @@ def replay(seed: Seed, judge: Judge | None = None) -> Result:
         left_byte=left_byte,
         right_byte=right_byte,
         difference_kind=kind,
+        runs=repeats,
+        disagreements=disagreements,
+        stable=stable,
     )
 
 

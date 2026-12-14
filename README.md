@@ -328,3 +328,32 @@ tests/targets/             two small programs that disagree on purpose
 ## 📄 License
 
 MIT. See [LICENSE](LICENSE).
+## Stability of a finding
+
+`difffuzz reproduce --repeat N` runs the same input N times and reports
+whether the disagreement is stable:
+
+```sh
+$ difffuzz reproduce seed.json --repeat 2 --json
+{
+  "reproduced": false,
+  "detail": "the two targets agree now",
+  "signature": "exit:0 || exit:0",
+  "schema_version": 1,
+  "first_diff_offset": null,
+  "left_byte": null,
+  "right_byte": null,
+  "difference_kind": null,
+  "runs": 2,
+  "disagreements": 0,
+  "stable": true
+}
+```
+
+A finding that disagrees only sometimes is `stable: false` and is likely
+noise, not a real bug. One target that cannot start is reported as a
+difference (`exit:127`) and is stable. Empty output gives `first_diff_offset:
+null` and null bytes.
+
+Limits: `--repeat` must be at least 1. Launch errors are treated as a
+difference, not a crash of difffuzz.

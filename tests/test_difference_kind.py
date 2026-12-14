@@ -119,7 +119,6 @@ def test_campaign_finding_report_has_difference_kind(tmp_path):
     assert payload["schema_version"] == 1
 
 
-
 def test_cli_one_target_missing_reports_error(tmp_path, capsys):
     rc = main(
         [

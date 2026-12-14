@@ -84,6 +84,13 @@ def _build_parser() -> argparse.ArgumentParser:
     reproduce.add_argument(
         "seed", metavar="SEED_JSON", help="seed file; a campaign writes one per finding"
     )
+    reproduce.add_argument(
+        "--repeat",
+        type=int,
+        default=1,
+        metavar="N",
+        help="run the input N times to check stability (default: 1)",
+    )
     reproduce.add_argument("--json", action="store_true", help="machine-readable output")
 
     shrink = sub.add_parser(
@@ -208,13 +215,16 @@ def _reproduce(args) -> int:
     seed = _load(args.seed)
     if seed is None:
         return 2
-    result = replay(seed)
+    result = replay(seed, repeats=args.repeat)
     if args.json:
         print(json.dumps(result.report(), indent=2))
     elif result.reproduced:
+        extra = ""
+        if result.runs > 1:
+            extra = f"  stable: {result.stable} ({result.disagreements}/{result.runs})"
         print(
             f"difffuzz: reproduced: {result.left.kind()} vs {result.right.kind()}  "
-            f"{len(result.data)} bytes  signature: {result.signature}"
+            f"{len(result.data)} bytes  signature: {result.signature}{extra}"
         )
     else:
         print(
