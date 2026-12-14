@@ -66,6 +66,13 @@ def _build_parser() -> argparse.ArgumentParser:
         "--compare-stdout", action="store_true", help="also report inputs whose stdout differs"
     )
     runner.add_argument(
+        "--max-findings",
+        type=int,
+        default=0,
+        metavar="N",
+        help="stop after N distinct findings (default: 0 = no limit)",
+    )
+    runner.add_argument(
         "--no-minimize", action="store_true", help="keep the input that found the difference"
     )
     runner.add_argument("--cwd", metavar="DIR", help="working directory for the targets")
@@ -120,6 +127,9 @@ def _run(args) -> int:
     if args.iters < 0:
         print("difffuzz: --iters must not be negative", file=sys.stderr)
         return 2
+    if args.max_findings < 0:
+        print("difffuzz: --max-findings must not be negative", file=sys.stderr)
+        return 2
     if args.timeout <= 0:
         print("difffuzz: --timeout must be positive", file=sys.stderr)
         return 2
@@ -156,6 +166,7 @@ def _run(args) -> int:
         tokens=tokens,
         shrink=not args.no_minimize,
         cwd=args.cwd,
+        max_findings=args.max_findings,
     )
 
     if args.json:

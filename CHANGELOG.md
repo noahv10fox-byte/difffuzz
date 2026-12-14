@@ -18,6 +18,13 @@ All notable changes to this project will be documented in this file.
 - CI stability improvements
 - `run()` refactored with `_execute` and `NamedTemporaryFile` context manager
 
+## [0.13.0] - 2026-12-14
+
+### Added
+- `difffuzz run --max-findings N` stops the campaign once N distinct
+  findings have been saved. The limit is recorded in `summary.json` under
+  `config.max_findings` (0 means no limit).
+
 ## [0.12.0] - 2026-12-14
 
 ### Added

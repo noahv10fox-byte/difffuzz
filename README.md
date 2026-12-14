@@ -382,6 +382,15 @@ directly:
 1x exit:0 vs exit:2  sizes: 6  stdout bytes (left/right): 3/3  dirs: out/finding-000
 ```
 
+## Stopping early
+
+`--max-findings N` stops the campaign once N distinct findings have been
+saved. Useful when you only need a few inputs to start fixing:
+
+```sh
+$ difffuzz run --left ... --right ... --seed seed.bin --iters 1000 --max-findings 3
+```
+
 ## Run configuration in the report
 
 `summary.json` now includes a `config` block with the target commands,

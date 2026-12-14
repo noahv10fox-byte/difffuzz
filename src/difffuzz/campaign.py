@@ -126,6 +126,7 @@ def campaign(
     tokens: tuple[bytes, ...] = (),
     shrink: bool = True,
     cwd: str | None = None,
+    max_findings: int = 0,
 ) -> Report:
     """Run seeds, then mutations, and save every distinct difference."""
     judge = judge or Judge()
@@ -142,6 +143,7 @@ def campaign(
             "shrink": shrink,
             "cwd": cwd,
             "seeds": len(seeds),
+            "max_findings": max_findings,
         }
     )
     seen: set[str] = set()
@@ -238,9 +240,13 @@ def campaign(
         record(left_out, right_out, seed)
         if len(corpus) < MAX_CORPUS:
             corpus.append(seed)
+        if max_findings and len(report.findings) >= max_findings:
+            break
 
     for _ in range(iterations):
         if not corpus:
+            break
+        if max_findings and len(report.findings) >= max_findings:
             break
         base = rng.choice(corpus)
         other = rng.choice(corpus) if len(corpus) > 1 else b""
