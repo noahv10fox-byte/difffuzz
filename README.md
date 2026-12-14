@@ -371,3 +371,31 @@ as a finding (`exit:127`) rather than crashing difffuzz. Empty output gives
 size `0`.
 
 Limits: outputs are saved in full (they are already captured in memory).
+
+## Run configuration in the report
+
+`summary.json` now includes a `config` block with the target commands,
+timeout, iterations, rng seed, compare-stdout flag, shrink flag, working
+directory and number of seeds. `difffuzz triage` prints the left and right
+commands, so a later triage knows exactly how the run was made.
+
+```json
+{
+  "schema_version": 1,
+  "findings": 1,
+  "config": {
+    "left": ["python", "target_a.py"],
+    "right": ["python", "target_b.py"],
+    "timeout": 10.0,
+    "iterations": 0,
+    "rng_seed": 0,
+    "compare_stdout": false,
+    "shrink": true,
+    "cwd": null,
+    "seeds": 1
+  }
+}
+```
+
+Limits: the config reflects the arguments passed to `campaign`; it is not
+updated if findings are edited by hand.

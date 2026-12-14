@@ -201,6 +201,12 @@ def _triage(args) -> int:
             f"{len(items)}x {items[0]['reason']}  sizes: {sizes}  "
             f"stdout bytes (left/right): {out_sizes}"
         )
+    cfg = summary.get("config") or {}
+    left = " ".join(cfg.get("left", []))
+    right = " ".join(cfg.get("right", []))
+    if left or right:
+        print(f"difffuzz: left: {left}", file=sys.stderr)
+        print(f"difffuzz: right: {right}", file=sys.stderr)
     print(
         f"difffuzz: {len(reports)} findings in {len(groups)} groups, "
         f"{summary.get('executions', 0)} executions",

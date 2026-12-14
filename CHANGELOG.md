@@ -18,6 +18,13 @@ All notable changes to this project will be documented in this file.
 - CI stability improvements
 - `run()` refactored with `_execute` and `NamedTemporaryFile` context manager
 
+## [0.11.0] - 2026-12-14
+
+### Added
+- `summary.json` now includes a `config` block (target commands, timeout,
+  iterations, rng seed, compare-stdout, shrink, cwd, seeds).
+- `difffuzz triage` prints the left and right commands.
+
 ## [0.10.0] - 2026-12-14
 
 ### Added

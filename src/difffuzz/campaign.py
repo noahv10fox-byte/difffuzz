@@ -81,6 +81,7 @@ class Report:
     corpus_size: int = 0
     elapsed_ms: int = 0
     output: Path | None = None
+    config: dict = field(default_factory=dict)
 
     def summary(self) -> dict:
         return {
@@ -91,6 +92,7 @@ class Report:
             "iterations": self.iterations,
             "corpus": self.corpus_size,
             "elapsed_ms": self.elapsed_ms,
+            "config": self.config,
             "signatures": [finding.signature for finding in self.findings],
             "unique_inputs_per_group": [finding.unique_count for finding in self.findings],
         }
@@ -128,7 +130,19 @@ def campaign(
     judge = judge or Judge()
     rng = random.Random(rng_seed)
     started = time.perf_counter()
-    report = Report()
+    report = Report(
+        config={
+            "left": list(left.argv),
+            "right": list(right.argv),
+            "timeout": timeout,
+            "iterations": iterations,
+            "rng_seed": rng_seed,
+            "compare_stdout": judge.compare_stdout,
+            "shrink": shrink,
+            "cwd": cwd,
+            "seeds": len(seeds),
+        }
+    )
     seen: set[str] = set()
     outcomes: set[str] = set()
     corpus: list[bytes] = []
