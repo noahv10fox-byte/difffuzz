@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.19.0] - 2026-12-15
+
+### Added
+- `--seed DIR` reads every regular file in a directory (not recursive, sorted
+  by file name) as a seed. `--seed` can be repeated and mixed with files.
+  Subdirectories are ignored; an empty directory exits 2. `config.seeds`
+  counts the loaded seed files. `schema_version` stays 1.
+
 ## [v0.1.0] - 2026-12-10
 
 ### Added
