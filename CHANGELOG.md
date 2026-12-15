@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.20.0] - 2026-12-15
+
+### Added
+- `difffuzz triage DIR --kind KIND` filters saved findings by `difference_kind`
+  (`exit_code`, `signal`, `crash`, `timeout` or `stdout`). Repeat `--kind` to
+  show several kinds. Kinds are matched case-insensitively and an unknown kind
+  exits 2 without reading the run. `--json` adds `filter_kinds` and
+  `shown_findings` when a filter is active. Saved reports without
+  `difference_kind` are not matched by a filter. `schema_version` stays 1.
+
 ## [0.19.0] - 2026-12-15
 
 ### Added

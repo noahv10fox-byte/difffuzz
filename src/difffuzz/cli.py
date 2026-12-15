@@ -12,7 +12,7 @@ from .campaign import campaign
 from .mutate import load_tokens
 from .reproduce import SeedError, load_seed, minimise, replay
 from .runner import LaunchError, Target
-from .triage import CRASH_MARKERS, Judge
+from .triage import CRASH_MARKERS, DIFFERENCE_KINDS, Judge
 
 _EPILOG = (
     "difffuzz runs the targets you name on the inputs it makes. Run it only on\n"
@@ -91,6 +91,14 @@ def _build_parser() -> argparse.ArgumentParser:
 
     triage = sub.add_parser("triage", help="summarise a previous run")
     triage.add_argument("directory", metavar="DIR")
+    triage.add_argument(
+        "--kind",
+        action="append",
+        default=[],
+        metavar="KIND",
+        help="only show findings with this difference_kind (repeatable): "
+        + ", ".join(DIFFERENCE_KINDS),
+    )
     triage.add_argument("--json", action="store_true", help="machine-readable output")
 
     reproduce = sub.add_parser(
@@ -215,6 +223,15 @@ def _run(args) -> int:
 
 
 def _triage(args) -> int:
+    kinds = sorted({kind.lower() for kind in args.kind})
+    unknown = [kind for kind in kinds if kind not in DIFFERENCE_KINDS]
+    if unknown:
+        print(
+            f"difffuzz: unknown difference kind: {', '.join(unknown)}; "
+            f"valid kinds: {', '.join(DIFFERENCE_KINDS)}",
+            file=sys.stderr,
+        )
+        return 2
     directory = Path(args.directory)
     summary_path = directory / "summary.json"
     if not summary_path.exists():
@@ -224,12 +241,19 @@ def _triage(args) -> int:
     reports = []
     for path in sorted(directory.glob("finding-*/report.json")):
         reports.append(json.loads(path.read_text(encoding="utf-8")))
+    if kinds:
+        reports = [report for report in reports if report.get("difference_kind") in kinds]
+        print(f"difffuzz: filter kinds: {', '.join(kinds)}", file=sys.stderr)
     groups: dict[str, list[dict]] = {}
     for report in reports:
         groups.setdefault(report["signature"], []).append(report)
 
     if args.json:
-        print(json.dumps({"summary": summary, "groups": groups}, indent=2))
+        payload: dict = {"summary": summary, "groups": groups}
+        if kinds:
+            payload["filter_kinds"] = kinds
+            payload["shown_findings"] = len(reports)
+        print(json.dumps(payload, indent=2))
         return 1 if reports else 0
     for _signature, items in groups.items():
         sizes = ", ".join(str(item["size"]) for item in items)
