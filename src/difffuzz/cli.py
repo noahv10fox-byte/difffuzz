@@ -298,7 +298,7 @@ def _minimise(args) -> int:
         if not seeds:
             print(f"difffuzz: no seed.json files found in {path}", file=sys.stderr)
             return 2
-        results = []
+        results: list[tuple[str, dict, str | None]] = []
         for seed_path in seeds:
             seed = _load(str(seed_path))
             if seed is None:
@@ -309,13 +309,13 @@ def _minimise(args) -> int:
                 continue
             data = bytes.fromhex(report["input_hex"])
             default = seed_path.parent / "minimised.bin"
-            out = Path(args.out) if args.out else default
+            out_path: Path = Path(args.out) if args.out else default
             try:
-                out.write_bytes(data)
+                out_path.write_bytes(data)
             except OSError as exc:
-                print(f"difffuzz: cannot write {out}: {exc}", file=sys.stderr)
+                print(f"difffuzz: cannot write {out_path}: {exc}", file=sys.stderr)
                 return 2
-            results.append((seed_path.parent.name, report, str(out)))
+            results.append((seed_path.parent.name, report, str(out_path)))
         if args.json:
             print(
                 json.dumps(
@@ -350,8 +350,9 @@ def _minimise(args) -> int:
         )
         return 1
     data = bytes.fromhex(report["input_hex"])
-    default = (seed.path.parent if seed.path else Path(".")) / "minimised.bin"
-    out = Path(args.out) if args.out else default
+    parent: Path = seed.path.parent if seed.path is not None else Path(".")
+    default = parent / "minimised.bin"
+    out: Path = Path(args.out) if args.out else default
     try:
         out.write_bytes(data)
     except OSError as exc:
