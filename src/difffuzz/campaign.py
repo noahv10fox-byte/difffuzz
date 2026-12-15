@@ -16,7 +16,7 @@ from pathlib import Path
 
 from .mutate import havoc, mutate
 from .runner import LaunchError, Outcome, Target, run
-from .triage import Judge, first_difference, minimize
+from .triage import Judge, first_difference, minimize, signal_name
 
 MAX_CORPUS = 200
 
@@ -51,6 +51,7 @@ class Finding:
             "left": {
                 "kind": self.left.kind(),
                 "code": self.left.code,
+                "signal": signal_name(self.left.code),
                 "timed_out": self.left.timed_out,
                 "stderr": self.left.stderr.decode("utf-8", "replace")[-2000:],
                 "stdout_size": len(self.left.stdout),
@@ -59,6 +60,7 @@ class Finding:
             "right": {
                 "kind": self.right.kind(),
                 "code": self.right.code,
+                "signal": signal_name(self.right.code),
                 "timed_out": self.right.timed_out,
                 "stderr": self.right.stderr.decode("utf-8", "replace")[-2000:],
                 "stdout_size": len(self.right.stdout),

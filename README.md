@@ -394,6 +394,27 @@ $ difffuzz run --left ... --right ... --seed seed.bin --iters 1000 --max-finding
 ## Reproduce command in reports
 
 Each `report.json` now includes `reproduce_command` and `minimise_command`.
+
+## Signal name in reports
+
+When an exit code is a signal (negative code), the report includes the signal
+name. `schema_version` stays `1`.
+
+```json
+{
+  "left": {
+    "code": -11,
+    "signal": "SIGSEGV"
+  },
+  "right": {
+    "code": 0,
+    "signal": null
+  }
+}
+```
+
+Limit: only common POSIX signals are named. Other negative codes keep
+`signal: null`.
 `difffuzz triage` also prints the reproduce command for each group:
 
 ```sh

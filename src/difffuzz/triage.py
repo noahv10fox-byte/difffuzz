@@ -30,7 +30,30 @@ CRASH_MARKERS = (
 WINDOWS_CRASH_BASE = 0xC0000000
 _ADDRESS = re.compile(r"0x[0-9a-fA-F]+")
 _NUMBER = re.compile(r"\b\d+\b")
-_PATH = re.compile(r"(?:[A-Za-z]:)?[\\/][^\s'\"]*[\\/]([^\\/\s'\"]+)")
+
+_PATH = re.compile(r"(?:[A-Za-z]:)?[\/][^\s'\"]*[\/]([^\/\s'\"]+)")
+
+_SIGNAL_NAMES = {
+    1: "SIGHUP",
+    2: "SIGINT",
+    3: "SIGQUIT",
+    4: "SIGILL",
+    5: "SIGTRAP",
+    6: "SIGABRT",
+    8: "SIGFPE",
+    9: "SIGKILL",
+    11: "SIGSEGV",
+    13: "SIGPIPE",
+    14: "SIGALRM",
+    15: "SIGTERM",
+}
+
+
+def signal_name(code: int) -> str | None:
+    """Return a signal name for a negative exit code, or None."""
+    if code >= 0:
+        return None
+    return _SIGNAL_NAMES.get(-code)
 
 
 def normalise(line: str) -> str:

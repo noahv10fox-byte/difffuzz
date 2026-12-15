@@ -18,6 +18,12 @@ All notable changes to this project will be documented in this file.
 - CI stability improvements
 - `run()` refactored with `_execute` and `NamedTemporaryFile` context manager
 
+## [0.17.0] - 2026-12-14
+
+### Added
+- `signal` field in report `left`/`right` outcomes. Negative exit codes map to a
+  common POSIX signal name (for example `SIGSEGV`). `schema_version` stays 1.
+
 ## [0.16.0] - 2026-12-14
 
 ### Added
