@@ -328,13 +328,13 @@ def _minimise(args) -> int:
                 )
             )
         else:
-            for name, report, out in results:
+            for name, report, out_file in results:
                 if not report["reproduced"]:
                     print(f"{name}  no longer fails  {report['signature']}")
                 else:
                     print(
                         f"{name}  {report['original_size']} bytes -> {report['minimised_size']} bytes  "
-                        f"{report['signature']}  wrote {out}"
+                        f"{report['signature']}  wrote {out_file}"
                     )
         shrunk = sum(1 for _, r, _ in results if r["reproduced"])
         print(f"difffuzz: minimised {shrunk}/{len(results)} findings", file=sys.stderr)
