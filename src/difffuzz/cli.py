@@ -43,7 +43,11 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     runner.add_argument("--right", required=True, metavar="CMD", help="second command")
     runner.add_argument(
-        "--seed", action="append", default=[], metavar="PATH", help="seed file. Repeat it"
+        "--seed",
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="seed file or directory of seed files. Repeat it",
     )
     runner.add_argument(
         "--iters", type=int, default=200, metavar="N", help="mutated inputs to try (default: 200)"
@@ -144,12 +148,27 @@ def _run(args) -> int:
         return 2
 
     seeds = []
-    for path in args.seed:
-        try:
-            seeds.append(Path(path).read_bytes())
-        except OSError as exc:
-            print(f"difffuzz: cannot read seed {path}: {exc}", file=sys.stderr)
-            return 2
+    for path_text in args.seed:
+        path = Path(path_text)
+        if path.is_dir():
+            try:
+                files = sorted(
+                    (item for item in path.iterdir() if item.is_file()), key=lambda item: item.name
+                )
+            except OSError as exc:
+                print(f"difffuzz: cannot read seed directory {path}: {exc}", file=sys.stderr)
+                return 2
+            if not files:
+                print(f"difffuzz: no seed files found in {path}", file=sys.stderr)
+                return 2
+        else:
+            files = [path]
+        for seed_path in files:
+            try:
+                seeds.append(seed_path.read_bytes())
+            except OSError as exc:
+                print(f"difffuzz: cannot read seed {seed_path}: {exc}", file=sys.stderr)
+                return 2
     tokens: tuple[bytes, ...] = ()
     if args.dict:
         try:

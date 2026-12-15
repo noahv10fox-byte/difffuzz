@@ -5,7 +5,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
 
-_Threshold: `--cov-fail-under=85` (coverage minus 2)_
+_Threshold: `--cov-fail-under=85` (coverage minus 2)_  
+_Version: 0.19.0_
 
 > **Run the same input against two programs, keep the inputs where they disagree,**
 > **then triage and shrink them.**
@@ -218,7 +219,7 @@ of `null` means the two outputs are identical.
 | Option | Meaning |
 | --- | --- |
 | `--left CMD` / `--right CMD` | The two commands. `@@` becomes the input file path |
-| `--seed PATH` | A seed input. Repeat it |
+| `--seed PATH` | A seed input, or a directory of seed files. Repeat it |
 | `--iters N` | How many mutated inputs to try (default 200) |
 | `--out DIR` | Where findings go (default `findings`) |
 | `--timeout S` | Seconds per run (default 5) |
@@ -460,6 +461,32 @@ $ difffuzz reproduce findings/
 finding-000  reproduced  exit:0 vs exit:2  exit:0 || exit:2
 difffuzz: 1/1 findings still reproduce
 ```
+
+## Seed directories
+
+`--seed DIR` loads every regular file in a directory (not recursive, sorted by
+file name). It can be repeated and mixed with `--seed FILE`. Subdirectories are
+ignored, and an empty directory exits 2. `config.seeds` counts the loaded files.
+
+```sh
+$ mkdir -p corpus/start && printf 'FZdiff' > corpus/start/a.bin && printf 'FZcrash' > corpus/start/b.bin
+$ difffuzz run --left "python3 tests/targets/target_a.py" --right "python3 tests/targets/target_b.py" \
+              --seed corpus/start --iters 0 --no-minimize --out findings --json
+```
+
+```json
+{
+  "schema_version": 1,
+  "findings": 2,
+  "duplicates": 0,
+  "executions": 4,
+  "iterations": 0,
+  "config": {"seeds": 2, "iterations": 0, "shrink": false}
+}
+```
+
+Limit: one directory level only; files inside subdirectories are not loaded.
+A directory with no regular files is an error (exit 2).
 
 ## Run configuration in the report
 
