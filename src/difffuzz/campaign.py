@@ -70,6 +70,8 @@ class Finding:
             "right_byte": self.right_byte,
             "difference_kind": self.difference_kind,
             "dir": str(self.directory),
+            "reproduce_command": f"difffuzz reproduce {self.directory / 'seed.json'}",
+            "minimise_command": f"difffuzz minimise {self.directory / 'seed.json'}",
         }
 
 

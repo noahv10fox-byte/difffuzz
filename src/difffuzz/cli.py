@@ -211,9 +211,11 @@ def _triage(args) -> int:
             for item in items
         )
         dirs = ", ".join(item.get("dir", "?") for item in items)
+        cmd = items[0].get("reproduce_command") or ""
+        suffix = f"  reproduce: {cmd}" if cmd else ""
         print(
             f"{len(items)}x {items[0]['reason']}  sizes: {sizes}  "
-            f"stdout bytes (left/right): {out_sizes}  dirs: {dirs}"
+            f"stdout bytes (left/right): {out_sizes}  dirs: {dirs}{suffix}"
         )
     cfg = summary.get("config") or {}
     left = " ".join(cfg.get("left", []))

@@ -391,6 +391,16 @@ saved. Useful when you only need a few inputs to start fixing:
 $ difffuzz run --left ... --right ... --seed seed.bin --iters 1000 --max-findings 3
 ```
 
+## Reproduce command in reports
+
+Each `report.json` now includes `reproduce_command` and `minimise_command`.
+`difffuzz triage` also prints the reproduce command for each group:
+
+```sh
+$ difffuzz triage findings/
+1x exit:0 vs exit:2  sizes: 6  stdout bytes (left/right): 4/0  dirs: findings/finding-000  reproduce: difffuzz reproduce findings/finding-000/seed.json
+```
+
 ## Minimising a whole run
 
 `difffuzz minimise DIR` shrinks every saved finding in a directory and writes

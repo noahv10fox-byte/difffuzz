@@ -18,6 +18,12 @@ All notable changes to this project will be documented in this file.
 - CI stability improvements
 - `run()` refactored with `_execute` and `NamedTemporaryFile` context manager
 
+## [0.16.0] - 2026-12-14
+
+### Added
+- Each finding report now includes `reproduce_command` and `minimise_command`.
+- `difffuzz triage` prints the reproduce command for each group.
+
 ## [0.15.0] - 2026-12-14
 
 ### Added
