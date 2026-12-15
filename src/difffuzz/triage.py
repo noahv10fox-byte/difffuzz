@@ -13,6 +13,8 @@ from dataclasses import dataclass
 
 from .runner import Outcome
 
+DIFFERENCE_KINDS = ("exit_code", "signal", "crash", "timeout", "stdout")
+
 CRASH_MARKERS = (
     "segmentation fault",
     "addresssanitizer",

@@ -6,7 +6,7 @@
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
 
 _Threshold: `--cov-fail-under=85` (coverage minus 2)_  
-_Version: 0.19.0_
+_Version: 0.20.0_
 
 > **Run the same input against two programs, keep the inputs where they disagree,**
 > **then triage and shrink them.**
@@ -96,6 +96,26 @@ difffuzz triage findings/
 1x exit:0 vs crash:traceback (most recent call last)|ValueError: the input asked sizes: 6
 difffuzz: 1 findings in 1 groups, 4102 executions
 ```
+
+Filter saved findings by `difference_kind` without re-running the targets:
+
+```sh
+$ difffuzz triage findings --kind exit_code
+difffuzz: filter kinds: exit_code
+difffuzz: left: python3 tests/targets/target_a.py
+difffuzz: right: python3 tests/targets/target_b.py
+difffuzz: 1 findings in 1 groups, 18 executions
+1x exit:0 vs exit:2  sizes: 6  stdout bytes (left/right): 3/0  dirs: findings/finding-000  reproduce: difffuzz reproduce findings/finding-000/seed.json
+```
+
+`--kind` accepts `exit_code`, `signal`, `crash`, `timeout` or `stdout`. Repeat
+it to show several kinds. Kinds are matched case-insensitively, and an unknown
+kind exits 2 before the run is read. With `--json`, an active filter adds
+`filter_kinds` and `shown_findings`; `summary` keeps the full run counts. A
+filter that matches nothing prints no groups and exits 0.
+
+Limit: reports saved before `difference_kind` existed have no kind field, so a
+`--kind` filter does not match them (they still appear without a filter).
 
 ---
 
