@@ -131,6 +131,7 @@ def campaign(
     shrink: bool = True,
     cwd: str | None = None,
     max_findings: int = 0,
+    ignore_kinds: set[str] | None = None,
 ) -> Report:
     """Run seeds, then mutations, and save every distinct difference."""
     judge = judge or Judge()
@@ -148,6 +149,7 @@ def campaign(
             "cwd": cwd,
             "seeds": len(seeds),
             "max_findings": max_findings,
+            "ignore_kinds": sorted(ignore_kinds or []),
         }
     )
     seen: set[str] = set()
@@ -159,6 +161,9 @@ def campaign(
         for outcome in (left_out, right_out):
             outcomes.add(judge.why(outcome))
         if reason is None:
+            return None
+        kind = judge.difference_kind(left_out, right_out)
+        if ignore_kinds and kind in ignore_kinds:
             return None
         signature = judge.combined(left_out, right_out)
         if signature in seen:

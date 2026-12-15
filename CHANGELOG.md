@@ -18,6 +18,12 @@ All notable changes to this project will be documented in this file.
 - CI stability improvements
 - `run()` refactored with `_execute` and `NamedTemporaryFile` context manager
 
+## [0.18.0] - 2026-12-14
+
+### Added
+- `--ignore-kind KIND` skips differences of a kind during a run. Config
+  `ignore_kinds` records the filter. `schema_version` stays 1.
+
 ## [0.17.0] - 2026-12-14
 
 ### Added

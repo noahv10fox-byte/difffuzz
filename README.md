@@ -395,6 +395,23 @@ $ difffuzz run --left ... --right ... --seed seed.bin --iters 1000 --max-finding
 
 Each `report.json` now includes `reproduce_command` and `minimise_command`.
 
+## Ignore difference kinds
+
+`--ignore-kind KIND` skips findings of that kind during a run. Repeat the
+option to ignore more than one kind.
+
+```json
+{
+  "findings": 0,
+  "ignore_kinds": [
+    "exit_code"
+  ]
+}
+```
+
+Limit: ignored kinds are not saved as findings and are not counted as
+duplicates.
+
 ## Signal name in reports
 
 When an exit code is a signal (negative code), the report includes the signal

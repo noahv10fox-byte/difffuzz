@@ -73,6 +73,13 @@ def _build_parser() -> argparse.ArgumentParser:
         help="stop after N distinct findings (default: 0 = no limit)",
     )
     runner.add_argument(
+        "--ignore-kind",
+        action="append",
+        default=[],
+        metavar="KIND",
+        help="ignore differences of this kind (repeatable)",
+    )
+    runner.add_argument(
         "--no-minimize", action="store_true", help="keep the input that found the difference"
     )
     runner.add_argument("--cwd", metavar="DIR", help="working directory for the targets")
@@ -169,6 +176,7 @@ def _run(args) -> int:
         shrink=not args.no_minimize,
         cwd=args.cwd,
         max_findings=args.max_findings,
+        ignore_kinds=set(args.ignore_kind),
     )
 
     if args.json:
