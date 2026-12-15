@@ -109,7 +109,7 @@ def _build_parser() -> argparse.ArgumentParser:
         epilog="Exit codes: 0 the input still fails, 1 it no longer fails, "
         "2 the seed file cannot be read or is not a seed.",
     )
-    shrink.add_argument("seed", metavar="SEED_JSON")
+    shrink.add_argument("seed", metavar="SEED_JSON_OR_DIR")
     shrink.add_argument(
         "--out",
         metavar="PATH",
@@ -292,6 +292,54 @@ def _reproduce(args) -> int:
 
 
 def _minimise(args) -> int:
+    path = Path(args.seed)
+    if path.is_dir():
+        seeds = sorted(path.glob("finding-*/seed.json"))
+        if not seeds:
+            print(f"difffuzz: no seed.json files found in {path}", file=sys.stderr)
+            return 2
+        results = []
+        for seed_path in seeds:
+            seed = _load(str(seed_path))
+            if seed is None:
+                return 2
+            report = minimise(seed)
+            if not report["reproduced"]:
+                results.append((seed_path.parent.name, report, None))
+                continue
+            data = bytes.fromhex(report["input_hex"])
+            default = seed_path.parent / "minimised.bin"
+            out = Path(args.out) if args.out else default
+            try:
+                out.write_bytes(data)
+            except OSError as exc:
+                print(f"difffuzz: cannot write {out}: {exc}", file=sys.stderr)
+                return 2
+            results.append((seed_path.parent.name, report, str(out)))
+        if args.json:
+            print(
+                json.dumps(
+                    {
+                        "results": [
+                            {"finding": name, **report, "out": out} for name, report, out in results
+                        ]
+                    },
+                    indent=2,
+                )
+            )
+        else:
+            for name, report, out in results:
+                if not report["reproduced"]:
+                    print(f"{name}  no longer fails  {report['signature']}")
+                else:
+                    print(
+                        f"{name}  {report['original_size']} bytes -> {report['minimised_size']} bytes  "
+                        f"{report['signature']}  wrote {out}"
+                    )
+        shrunk = sum(1 for _, r, _ in results if r["reproduced"])
+        print(f"difffuzz: minimised {shrunk}/{len(results)} findings", file=sys.stderr)
+        return 0
+
     seed = _load(args.seed)
     if seed is None:
         return 2

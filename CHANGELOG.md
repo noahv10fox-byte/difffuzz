@@ -18,6 +18,12 @@ All notable changes to this project will be documented in this file.
 - CI stability improvements
 - `run()` refactored with `_execute` and `NamedTemporaryFile` context manager
 
+## [0.15.0] - 2026-12-14
+
+### Added
+- `difffuzz minimise DIR` shrinks every saved finding in a directory and writes
+  `minimised.bin` next to each seed (JSON output supported).
+
 ## [0.14.0] - 2026-12-14
 
 ### Added

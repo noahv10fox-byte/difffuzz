@@ -391,6 +391,17 @@ saved. Useful when you only need a few inputs to start fixing:
 $ difffuzz run --left ... --right ... --seed seed.bin --iters 1000 --max-findings 3
 ```
 
+## Minimising a whole run
+
+`difffuzz minimise DIR` shrinks every saved finding in a directory and writes
+`minimised.bin` next to each seed:
+
+```sh
+$ difffuzz minimise findings/
+finding-000  6 bytes -> 2 bytes  exit:0 || exit:2  wrote findings/finding-000/minimised.bin
+difffuzz: minimised 1/1 findings
+```
+
 ## Replaying a whole run
 
 `difffuzz reproduce DIR` replays every `seed.json` in a findings directory and
