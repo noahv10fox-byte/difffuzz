@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "difffuzz"
-version = "0.20.0"
-description = "Differential fuzzing with crash triage and input minimisation."
+version = "0.21.0"
+description = "Differential fuzzing harness for comparing two implementations"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
 authors = [{ name = "difffuzz contributors" }]
-keywords = ["fuzzing", "differential-testing", "triage", "security"]
+keywords = ["fuzzing", "differential-testing", "security"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "License :: OSI Approved :: MIT License",
@@ -23,7 +23,12 @@ Homepage = "https://github.com/noahv10fox-byte/difffuzz"
 Repository = "https://github.com/noahv10fox-byte/difffuzz"
 
 [project.optional-dependencies]
-dev = ["pytest>=7", "pytest-cov>=4", "ruff==0.17.7", "mypy>=1.10"]
+dev = [
+    "pytest>=7",
+    "pytest-cov>=4",
+    "ruff==0.17.7",
+    "mypy>=1.0",
+]
 
 [project.scripts]
 difffuzz = "difffuzz.cli:main"
@@ -31,16 +36,11 @@ difffuzz = "difffuzz.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
-
 [tool.setuptools.package-data]
 "difffuzz" = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-
-[tool.mypy]
-python_version = "3.9"
-files = ["src"]
 
 [tool.ruff]
 line-length = 100
